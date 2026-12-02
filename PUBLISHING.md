@@ -13,7 +13,7 @@ codex plugin add arcgis-pro-mcp@joshisman-gis
 
 ## Claude 組織 Plugin 庫（CECI）
 
-`npm run build:plugin` 會另外產生 `.claude-plugin/plugin.json`：中文說明（適用 Pro 3.3–3.7、Add-in 須另外安裝）、內嵌 MCP 設定並使用 `${CLAUDE_PLUGIN_ROOT}`。Codex 用的 `.codex-plugin`、`.mcp.json` 不受影響。
+`npm run build:plugin` 會另外產生 `.claude-plugin/plugin.json`：中文說明（適用 Pro 3.3–3.8、Add-in 須另外安裝）、內嵌 MCP 設定並使用 `${CLAUDE_PLUGIN_ROOT}`。Codex 用的 `.codex-plugin`、`.mcp.json` 不受影響。
 
 - 2026-12-02 首次上架 0.3.2（PR #24 合併後於 main 建置），組織設定為免審直接上架；claude.ai 未對此 Plugin 執行安全掃描。
 - 頁面：https://claude.ai/customize/plugins/plugin_01VTEKiZAwvQPNW6ZM86H4c1

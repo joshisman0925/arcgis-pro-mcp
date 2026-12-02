@@ -15,7 +15,7 @@
       "interface": {
         "displayName": "ArcGIS Pro MCP",
         "shortDescription": "ArcGIS Pro maps and GIS tools",
-        "longDescription": "A Windows desktop integration with 38 tools for maps, layers, queries, symbology, raster information, exports and bounded GIS edits. Requires ArcGIS Pro 3.3 to 3.7 (3.8 and later include Esri's own ArcGIS Pro MCP) and Node.js 20 or newer. The Pro Add-in is installed separately through the setup skill. Not affiliated with Esri.",
+        "longDescription": "A Windows desktop integration with 38 tools for maps, layers, queries, symbology, raster information, exports and bounded GIS edits. Requires ArcGIS Pro 3.3 to 3.8 (3.3 tested; 3.4 to 3.8 are forward-compatibility candidates) and Node.js 20 or newer. The Pro Add-in is installed separately through the setup skill. Not affiliated with Esri.",
         "developerName": "joshisman0925",
         "category": "Productivity",
         "capabilities": ["Read", "Write"],
