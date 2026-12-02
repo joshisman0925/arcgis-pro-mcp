@@ -1,0 +1,28 @@
+{
+  "name": "arcgis-pro-mcp",
+  "version": "0.3.2",
+  "description": "以 38 個本機 MCP 工具讀取與操作 ArcGIS Pro 地圖、圖層、屬性與地理處理。僅適用 ArcGIS Pro 3.3–3.7（3.8 起改用 Esri 內建的 ArcGIS Pro MCP）。Pro Add-in 須另外安裝：裝好 plugin 後對 Claude 說「安裝 ArcGIS Pro Add-in」。需 Windows 與 Node.js 20+。",
+  "author": {
+    "name": "joshisman0925",
+    "url": "https://github.com/joshisman0925"
+  },
+  "homepage": "https://github.com/joshisman0925/arcgis-pro-mcp",
+  "repository": "https://github.com/joshisman0925/arcgis-pro-mcp",
+  "license": "MIT",
+  "keywords": [
+    "arcgis-pro",
+    "gis",
+    "mcp",
+    "windows"
+  ],
+  "mcpServers": {
+    "arcgis_pro_local": {
+      "type": "stdio",
+      "command": "node",
+      "args": [
+        "${CLAUDE_PLUGIN_ROOT}/server/server.bundle.mjs"
+      ],
+      "cwd": "${CLAUDE_PLUGIN_ROOT}"
+    }
+  }
+}

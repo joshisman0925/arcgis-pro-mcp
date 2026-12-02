@@ -16,7 +16,19 @@ AI 用戶端（Codex／其他支援本機 stdio MCP 的軟體）
 
 ## 同事安裝
 
-前往 [v0.3.2 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.2)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 Pro 3.3 或相容的後續 3.x。
+### Claude Code（公司 Plugin 庫）
+
+1. 在 Claude Code 從組織 Plugin 庫安裝 `arcgis-pro-mcp`。
+2. 對 Claude 說「安裝 ArcGIS Pro Add-in」：setup skill 會先檢查版本，請你關閉 Pro 後再安裝。**Plugin 不會自動安裝 Add-in。**
+3. 正常開啟 Pro 與地圖，重新連線後即可使用。
+
+### 其他 AI 用戶端（Release ZIP）
+
+前往 [v0.3.2 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.2)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 **Pro 3.3–3.7**。
+
+> **適用版本：ArcGIS Pro 3.3–3.7。** Pro 3.8 起 Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP，本專案不支援 3.8 以後，安裝腳本會拒絕。
+>
+> **Pro Add-in 須另外安裝。** 不論用 Plugin、ZIP 或手動設定 MCP，都只裝好 MCP；還要執行 `scripts/install-addin.ps1`（或對 AI 說「安裝 ArcGIS Pro Add-in」走 setup skill）才能連上 Pro。
 
 **把 [安裝提示詞](INSTALL-PROMPT.md) 交給你的 AI，即可引導檢查、備份與安裝。** 不支援本機 stdio／本機檔案操作的雲端 AI 無法直接安裝。
 
