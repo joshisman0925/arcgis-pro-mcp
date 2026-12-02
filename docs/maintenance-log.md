@@ -144,3 +144,10 @@
 - 上架：PublishPlugin 發布 0.3.2 至組織 Plugin 庫（免審、未掃描），使用者已在 claude.ai 確認可見。
 - 未執行：Pro 3.4–3.7 實測；Pro 3.0–3.2 需另建 net6 Add-in，未做。
 - 下一步：發 0.3.3 時重新上架；維護者本機手動 `arcgis-pro-local` MCP 若改用 Plugin 須移除避免重複。
+
+## 2026-12-02（Claude）— 適用範圍放寬至 Pro 3.8
+
+- 決策：推翻 PR #24「3.8 起不支援」。依 Esri Ideas 回覆，Pro Assistant 3.8-Beta 的 MCP 是 Pro 內建通道（Pro 當 MCP client／server），不會封鎖第三方 Add-in；本專案走 Named Pipe＋自有 Add-in，可並存。使用者同意改為支援 3.8（未驗證）。
+- 變更：install-addin.ps1 門檻由 `Minor -ge 8` 改 `-ge 9`；README、COMPATIBILITY、安裝／更新提示詞、setup skill、plugin manifest 改標 3.3–3.8，3.8 標「尚未實機驗收」並提示同一用戶端只保留一個 Pro MCP 來源；test-plugin 檢查門檻。Add-in binary 不變（net8／Pro 3.3 SDK）。
+- 驗證：`npm test`、`test:plugin` 通過；本機 Pro 3.3 `install-addin.ps1 -CheckOnly` 正常。
+- 未驗證：本機只有 Pro 3.3，3.8 載入 Add-in 與工具實跑尚未測，需在 3.8 電腦依 LIVE-ACCEPTANCE.md 驗收；載入失敗才需新增 net10／3.8 SDK 編譯 target。

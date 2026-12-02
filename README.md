@@ -28,9 +28,9 @@ AI 用戶端（Codex／其他支援本機 stdio MCP 的軟體）
 
 ### 其他 AI 用戶端（Release ZIP）
 
-前往 [v0.3.2 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.2)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 **Pro 3.3–3.7**。
+前往 [v0.3.2 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.2)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 **Pro 3.3–3.8**。
 
-> **適用版本：ArcGIS Pro 3.3–3.7。** Pro 3.8 起 Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP，本專案不支援 3.8 以後，安裝腳本會拒絕。
+> **適用版本：ArcGIS Pro 3.3–3.8。** 3.3 為實測基準，3.4–3.8 為待驗證的相容候選。Pro 3.8 另有 Esri 在 Pro assistant 內建的官方 ArcGIS Pro MCP（beta），可與本專案並存；同一個 AI 用戶端只保留一個來源。3.9 以後安裝腳本會拒絕，待相容性評估。
 >
 > **Pro Add-in 須另外安裝。** 不論用 Plugin、ZIP 或手動設定 MCP，都只裝好 MCP；還要執行 `scripts/install-addin.ps1`（或對 AI 說「安裝 ArcGIS Pro Add-in」走 setup skill）才能連上 Pro。
 

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 適用範圍放寬為 ArcGIS Pro 3.3–3.8：install-addin.ps1 允許 3.8、改為拒絕 3.9 以後；3.8 與 Esri 在 Pro assistant 內建的官方 ArcGIS Pro MCP 是不同通道、可並存，文件提醒同一個 AI 用戶端只保留一個來源。沿用 3.3 編譯的同一個 Add-in binary，3.4–3.8 仍為未實測的相容候選。test-plugin 新增安裝門檻檢查。
 - 已上架 CECI Claude 組織 Plugin 庫（0.3.2）；README 補安裝連結與指令，PUBLISHING.md 新增 Claude 組織 Plugin 庫上架與更新流程。
 - Plugin 支援 Claude Code：build-plugin 產生 `.claude-plugin/plugin.json`，MCP 設定內嵌並改用 `${CLAUDE_PLUGIN_ROOT}`，可上架至組織 Plugin 庫；test-plugin 檢查 Claude manifest 版本、路徑與 server 啟動。
 - 標示適用範圍為 ArcGIS Pro 3.3–3.7：Pro 3.8 起 Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP；install-addin.ps1 拒絕 3.8 以後版本，setup skill、README、COMPATIBILITY 與安裝／更新提示詞同步說明。

@@ -28,7 +28,11 @@ assert.equal(claudeServer.command, 'node');
 assert.ok(!JSON.stringify(claudeServer).includes('${PLUGIN_ROOT}'), 'Claude manifest must use ${CLAUDE_PLUGIN_ROOT}');
 const claudeArgs = claudeServer.args.map(a => a.replaceAll('${CLAUDE_PLUGIN_ROOT}', isolated));
 assert.ok(claudeArgs.every(a => path.resolve(a).startsWith(isolated + path.sep)));
-assert.match(claude.description, /3\.3–3\.7/);
+assert.match(claude.description, /3\.3–3\.8/);
+// Installer gate: accepts 3.3–3.8, refuses 3.9+ until a compatibility review.
+const installer = await readFile(path.join(isolated, 'scripts', 'install-addin.ps1'), 'utf8');
+assert.match(installer, /\$proVersion\.Minor -ge 9\)/);
+assert.doesNotMatch(installer, /\$proVersion\.Minor -ge 8\)/);
 assert.match(claude.description, /Add-in/);
 // Each bundled skill needs frontmatter whose name matches its folder and a description hosts can match on.
 for (const skill of await readdir(path.join(isolated, 'skills'))) {
