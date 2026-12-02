@@ -4,6 +4,7 @@
 
 - Plugin 支援 Claude Code：build-plugin 產生 `.claude-plugin/plugin.json`，MCP 設定內嵌並改用 `${CLAUDE_PLUGIN_ROOT}`，可上架至組織 Plugin 庫；test-plugin 檢查 Claude manifest 版本、路徑與 server 啟動。
 - 標示適用範圍為 ArcGIS Pro 3.3–3.7：Pro 3.8 起 Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP；install-addin.ps1 拒絕 3.8 以後版本，setup skill、README、COMPATIBILITY 與安裝／更新提示詞同步說明。
+- 修補開發相依弱點：cross-spawn 7.0.6 → 7.1.2（GHSA-ghv9-86vm-4v8m）、ws 8.22.0 → 8.23.1（GHSA-37g9-w4hg-h9qr），只影響 package-lock.json，不影響 Plugin bundle。
 - 各處明確提示 Pro Add-in 須另外安裝（Plugin 安裝不含 Add-in，需經 setup skill 或 install-addin.ps1）。
 - `get_layer_source` 對圖徵與柵格圖層新增 `spatialReference`（wkid、latestWkid、name、isGeographic、isProjected、unit、vcsWkid）與圖徵 `geometryType`，讓用戶端在 buffer／clip／intersect／project 前辨識未定義、地理座標或不一致的座標系。只讀中繼資料，需下一版 Add-in（0.3.2）才生效；舊 Add-in 不回傳此欄位。
 - 新增 Plugin skill `spatial-check`：空間分析前的座標系與單位檢查流程（未定義／地理座標／WKID 不一致／datum 風險判定、安全投影與結果驗證、5 個驗證案例）。test-plugin 新增每個 skill 的 frontmatter（name 對應資料夾、description 長度）與 bundle 副本一致性檢查。
