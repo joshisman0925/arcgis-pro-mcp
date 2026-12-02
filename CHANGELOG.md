@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 已上架 CECI Claude 組織 Plugin 庫（0.3.2）；README 補安裝連結與指令，PUBLISHING.md 新增 Claude 組織 Plugin 庫上架與更新流程。
 - Plugin 支援 Claude Code：build-plugin 產生 `.claude-plugin/plugin.json`，MCP 設定內嵌並改用 `${CLAUDE_PLUGIN_ROOT}`，可上架至組織 Plugin 庫；test-plugin 檢查 Claude manifest 版本、路徑與 server 啟動。
 - 標示適用範圍為 ArcGIS Pro 3.3–3.7：Pro 3.8 起 Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP；install-addin.ps1 拒絕 3.8 以後版本，setup skill、README、COMPATIBILITY 與安裝／更新提示詞同步說明。
 - 修補開發相依弱點：cross-spawn 7.0.6 → 7.1.2（GHSA-ghv9-86vm-4v8m）、ws 8.22.0 → 8.23.1（GHSA-37g9-w4hg-h9qr），只影響 package-lock.json，不影響 Plugin bundle。

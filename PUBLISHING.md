@@ -11,6 +11,16 @@ codex plugin add arcgis-pro-mcp@joshisman-gis
 
 安裝後執行 Plugin 的 setup skill，檢查 Pro、備份並安裝 Add-in。Node.js 20+ 必須事先安裝。請參考 INSTALL-PROMPT.md。既有手動 MCP 設定應先備份，完成驗證後只保留一個連線來源。
 
+## Claude 組織 Plugin 庫（CECI）
+
+`npm run build:plugin` 會另外產生 `.claude-plugin/plugin.json`：中文說明（適用 Pro 3.3–3.7、Add-in 須另外安裝）、內嵌 MCP 設定並使用 `${CLAUDE_PLUGIN_ROOT}`。Codex 用的 `.codex-plugin`、`.mcp.json` 不受影響。
+
+- 2026-12-02 首次上架 0.3.2（PR #24 合併後於 main 建置），組織設定為免審直接上架；claude.ai 未對此 Plugin 執行安全掃描。
+- 頁面：https://claude.ai/customize/plugins/plugin_01VTEKiZAwvQPNW6ZM86H4c1
+- 安裝：`/plugin install arcgis-pro-mcp@claudeai-organization-library`
+- 上架前驗證：`npm test`、`npm run test:plugin`、`claude plugin validate plugins/arcgis-pro-mcp`，以及 `claude --plugin-dir plugins/arcgis-pro-mcp mcp list` 確認只出現一個 `plugin:arcgis-pro-mcp:arcgis_pro_local` 且已連線。
+- 更新：發新版（提升 plugin.json 版本）並重新建置後，由 Claude Code 的 PublishPlugin 以同名取代上架；Plugin 庫自行編號版本。Plugin 不含 Add-in 自動安裝，同事仍須經 setup skill 安裝。
+
 ## OpenAI 官方目錄
 
 自訂市集可安裝不等於已通過官方目錄審核。目前包含 local MCP 的 desktop-only plugins 只接受已獲核准的合作夥伴；OpenAI organization 必須先列入允許名單，並完成發布者身分驗證。需要由組織管理者透過 OpenAI 聯絡窗口取得資格，再在平台提交。此專案沒有宣稱已取得資格或通過審核。

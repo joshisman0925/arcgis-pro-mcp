@@ -135,3 +135,12 @@
 - 驗證：`npm ci`、`npm audit` 0 弱點、`npm test` exit 0、`npm run test:plugin` exit 0。未驗證：Add-in 0.3.2 Pro 實測、官方目錄規範查核（本週未重查，仍沿用 2026-11-13 結論）。
 - 背景程序：僅執行一次性 npm 指令，皆已結束；未啟動常駐程序。系統中其他 node.exe 非本次啟動，未動。
 - 下週優先：Pro 實測 get_layer_source／spatial-check；重查官方目錄規範；check-submission 持續。
+
+## 2026-12-02（Claude）— Claude Code Plugin 上架組織 Plugin 庫
+
+- 變更（PR #24，合併 a2cabcc）：build-plugin 產生 `.claude-plugin/plugin.json`（內嵌 MCP、`${CLAUDE_PLUGIN_ROOT}`）；標示適用 Pro 3.3–3.7，install-addin.ps1 拒絕 3.8 以後（Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP）；各處提示 Add-in 須另外安裝。
+- 弱點：Security Gate 因 OSV 新公告轉紅，同 PR 升級 cross-spawn 7.0.6 → 7.1.2、ws 8.22.0 → 8.23.1（devDependency 傳遞依賴，不進 bundle）；`npm audit fix` 因 audit endpoint 錯誤改用 `npm update`。
+- 驗證：`npm test`、`test:plugin`、`claude plugin validate` 通過；`--plugin-dir` 載入後 MCP Connected 且無重複。CI 全綠。`gh pr merge` 兩次遇 GraphQL 錯誤，改用 REST API 合併。
+- 上架：PublishPlugin 發布 0.3.2 至組織 Plugin 庫（免審、未掃描），使用者已在 claude.ai 確認可見。
+- 未執行：Pro 3.4–3.7 實測；Pro 3.0–3.2 需另建 net6 Add-in，未做。
+- 下一步：發 0.3.3 時重新上架；維護者本機手動 `arcgis-pro-local` MCP 若改用 Plugin 須移除避免重複。
