@@ -18,7 +18,11 @@ AI 用戶端（Codex／其他支援本機 stdio MCP 的軟體）
 
 ### Claude Code（公司 Plugin 庫）
 
-1. 在 Claude Code 從組織 Plugin 庫安裝 `arcgis-pro-mcp`。
+已上架 CECI 的 Claude 組織 Plugin 庫（需登入公司 claude.ai 帳號）。
+
+1. 安裝 Plugin（擇一）：
+   - 網頁：開啟 [Plugin 頁面](https://claude.ai/customize/plugins/plugin_01VTEKiZAwvQPNW6ZM86H4c1) 加入；或在 claude.ai「Customize → Plugins → Yours」的 From your organization 找到 `arcgis-pro-mcp`。
+   - Claude Code：`/plugin install arcgis-pro-mcp@claudeai-organization-library`（找不到 marketplace 時，先在 `/plugin` → Marketplaces 加入組織 Plugin 庫）。
 2. 對 Claude 說「安裝 ArcGIS Pro Add-in」：setup skill 會先檢查版本，請你關閉 Pro 後再安裝。**Plugin 不會自動安裝 Add-in。**
 3. 正常開啟 Pro 與地圖，重新連線後即可使用。
 
