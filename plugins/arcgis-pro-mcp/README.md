@@ -1,6 +1,8 @@
 # ArcGIS Pro MCP Plugin
 
-Windows desktop-only plugin with 38 GIS tools. Requires licensed Pro 3.3 or a later 3.x and Node.js 20+. Dependencies are bundled; no npm install is required.
+Windows desktop-only plugin with 38 GIS tools. Requires licensed ArcGIS Pro 3.3–3.7 and Node.js 20+. Pro 3.8 and later ship Esri's own ArcGIS Pro MCP (Pro assistant); this plugin does not support them. Dependencies are bundled; no npm install is required.
+
+The Pro Add-in is installed separately: installing the plugin does not install it. After installing the plugin, ask the AI to "install the ArcGIS Pro Add-in" (setup skill).
 
 Read SECURITY.md before use: results may reach the AI provider; the local pipe trusts the same Windows account. Confirmation parameters are not human authorization.
 

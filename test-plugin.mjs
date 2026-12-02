@@ -19,6 +19,17 @@ const legacy = await json('.codex-plugin/plugin.json');
 assert.equal(legacy.version, manifest.version);
 const config = await json('mcp.json');
 assert.deepEqual((await json('.mcp.json')).mcpServers, config.mcpServers);
+// Claude Code manifest: same version, inline MCP entry that only uses Claude's root variable.
+const claude = await json('.claude-plugin/plugin.json');
+assert.equal(claude.name, manifest.name);
+assert.equal(claude.version, manifest.version);
+const claudeServer = claude.mcpServers.arcgis_pro_local;
+assert.equal(claudeServer.command, 'node');
+assert.ok(!JSON.stringify(claudeServer).includes('${PLUGIN_ROOT}'), 'Claude manifest must use ${CLAUDE_PLUGIN_ROOT}');
+const claudeArgs = claudeServer.args.map(a => a.replaceAll('${CLAUDE_PLUGIN_ROOT}', isolated));
+assert.ok(claudeArgs.every(a => path.resolve(a).startsWith(isolated + path.sep)));
+assert.match(claude.description, /3\.3–3\.7/);
+assert.match(claude.description, /Add-in/);
 // Each bundled skill needs frontmatter whose name matches its folder and a description hosts can match on.
 for (const skill of await readdir(path.join(isolated, 'skills'))) {
   const text = await readFile(path.join(isolated, 'skills', skill, 'SKILL.md'), 'utf8');

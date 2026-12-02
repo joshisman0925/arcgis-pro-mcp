@@ -18,7 +18,8 @@ https://github.com/joshisman0925/arcgis-pro-mcp
    安裝前先向我說明：資料可能送到模型服務、通道信任同一 Windows 帳號，
    confirm 參數不取代使用者授權；查詢應指定必要欄位，整體儲存可能包含人工編輯。
    若缺必要程式，說明缺什麼，使用官方來源；不要靜默安裝未授權的軟體。
-   Pro 3.3 是已測基準；較新 3.x 是待驗證的相容候選；3.0–3.2/2.x 不適用此 binary。
+   只適用 Pro 3.3–3.7：3.3 是已測基準；3.4–3.7 是待驗證的相容候選；
+   3.0–3.2/2.x 不適用此 binary；3.8 以後 Esri 已內建官方 ArcGIS Pro MCP，不安裝本專案。
 
 2. 優先下載 GitHub Releases 的 v0.3.2 發行檔與 SHA256SUMS，
    驗證 SHA-256，再解壓到使用者可寫的固定位置，例如
@@ -44,7 +45,8 @@ https://github.com/joshisman0925/arcgis-pro-mcp
      若使用下載的 Windows 發行 ZIP，裡面已有 .agents/plugins/marketplace.json，
      使用 codex plugin marketplace add <解壓根目錄>，再安裝同名 plugin。
 
-   - Claude Code：依已安裝 CLI 的 help，使用：
+   - Claude Code：若組織 Plugin 庫已有 arcgis-pro-mcp，優先安裝該 Plugin（含 MCP 與 skills），
+     不要再加手動 MCP entry；Plugin 不會自動安裝 Add-in，仍須完成第 3 步。否則依已安裝 CLI 的 help，使用：
      claude mcp add --transport stdio --scope user arcgis-pro-local -- <node.exe完整路徑> <server.bundle.mjs完整路徑>
 
    - Claude Desktop：依版本確認支援的本機 MCP 設定入口，

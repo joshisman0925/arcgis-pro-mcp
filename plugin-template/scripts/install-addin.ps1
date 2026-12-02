@@ -11,7 +11,8 @@ if (!$ProInstallDir) {
 $proExe = Join-Path $ProInstallDir 'bin\ArcGISPro.exe'
 if (!(Test-Path -LiteralPath $proExe)) { throw 'ArcGIS Pro was not found. Supply -ProInstallDir.' }
 $proVersion = [version](Get-Item -LiteralPath $proExe).VersionInfo.ProductVersion
-if ($proVersion.Major -ne 3 -or $proVersion.Minor -lt 3) { throw "Pro $proVersion is not supported by this .NET 8 package; requires Pro 3.3 or a later 3.x." }
+if ($proVersion.Major -ne 3 -or $proVersion.Minor -lt 3) { throw "Pro $proVersion is not supported by this .NET 8 package; requires Pro 3.3 to 3.7." }
+if ($proVersion.Minor -ge 8) { throw "Pro $proVersion is not supported; this connector covers Pro 3.3 to 3.7. Pro 3.8 and later include Esri's own ArcGIS Pro MCP (Pro assistant)." }
 $native = Join-Path $pluginRoot 'native\LocalProConnector.esriAddinX'
 $checksums = Get-Content -LiteralPath (Join-Path $pluginRoot 'native\checksums.json') -Raw | ConvertFrom-Json
 if ((Get-FileHash -LiteralPath $native -Algorithm SHA256).Hash -ne $checksums.sha256) { throw 'Bundled Add-in checksum mismatch; obtain a clean package.' }

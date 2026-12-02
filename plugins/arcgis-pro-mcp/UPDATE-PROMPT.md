@@ -36,7 +36,7 @@ confirm 參數不取代使用者授權；查詢只取必要欄位，儲存可能
    執行同一支安裝／更新腳本，先加 -CheckOnly，查看 installedVersion、packageVersion、
    packageAlreadyMatches、updateRequired 與 downgradeBlocked。
    套件相同就跳過複製；若舊來源帶的 Add-in 比已安裝版本更舊，停止並取得正確套件，
-   不自動降版。Pro 3.3 為實測基準；後續 3.x 仍須如實說明驗證範圍。
+   不自動降版。Pro 3.3 為實測基準；3.4–3.7 仍須如實說明驗證範圍；3.8 以後不支援（安裝腳本拒絕）。
 
 4. 只有 Add-in 需要更換時，請我儲存工作並關閉所有 Pro 工作階段。
    不 kill Pro、不代我儲存 GIS 編輯。關閉後執行相同腳本，不加 -CheckOnly。

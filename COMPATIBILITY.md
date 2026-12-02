@@ -9,6 +9,7 @@
 | 3.3 | .NET 8 | 目前最低編譯基準，使用同一套 Add-in | 本機 Pro 3.3.0.52636 實測 |
 | 3.4–3.6 | .NET 8；官方前向相容原則 | 先用同一個 3.3 編譯套件驗證，沒有必要不分支 | 尚未在本機測試 |
 | 3.7 | Pro runtime 轉至 .NET 10；重新引用 3.7 SDK 編譯需 net10 | 官方說已部署的 3.0–3.6 Add-in 可在 3.7 執行；先驗證現有 binary，有需求才新增編譯 target | 尚未在本機測試 |
+| 3.8 以後 | Esri 在 Pro assistant 內建官方 ArcGIS Pro MCP（3.8 為 beta），外部 AI 可直接連入 Pro | **不支援**；安裝腳本拒絕，請改用 Esri 內建 MCP | 不宣稱支援 |
 | 其他未來主版本 | 尚未查證 | 安裝腳本拒絕，先做相容性評估 | 不宣稱支援 |
 
 不能只改 Config.daml 的 desktopVersion 來假裝支援舊 Pro。`desktopVersion=3.3.0` 是目前編譯基準，不是 MCP 工具版本。
@@ -23,8 +24,11 @@
 
 目前僅安裝了 3.3 SDK，沒有拿 3.3 DLL 假冒舊版編譯，也沒有產出未測試的 3.2 或 3.7 專用套件。
 
+**適用範圍：ArcGIS Pro 3.3–3.7。** 3.8 起請改用 Esri 內建的 ArcGIS Pro MCP。
+
 ## 官方依據
 
+- [ArcGIS Pro assistant 文件（含 ArcGIS Pro MCP）](https://doc.esri.com/en/arcgis-pro-assistant/latest/index.html)
 - [Esri SDK FAQ：.NET 8、.NET 10、3.x 前向相容與 2.x 遷移](https://doc.esri.com/en/arcgis-pro/latest/sdk/api-reference/conceptdocs/docs/FAQ.html)
 - [Esri SDK Releases](https://github.com/Esri/arcgis-pro-sdk/releases)
 
