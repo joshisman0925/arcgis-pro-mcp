@@ -45,7 +45,7 @@
 }
 ```
 
-`query_features` 回傳屬性，不回傳幾何。最多 1000 筆、50 欄，並受約 4 MiB 序列化字元預算限制；用 `hasMore`、`nextOffset` 繼續查詢。游標順序由資料來源提供，分頁期間請保持資料不變；不保證跨資料變動的穩定頁面。
+`query_features` 回傳屬性，不回傳幾何。最多 1000 筆、50 欄，並受約 4 MiB 序列化字元預算限制；用 `hasMore`、`nextOffset` 繼續查詢。游標順序由資料來源提供，分頁期間請保持資料不變；不保證跨資料變動的穩定頁面。 Plugin 內建 `data-explore` skill 說明以最少欄位與筆數探索屬性、計數與檢查空值的流程。
 
 filters 採 AND，支援 `eq/ne/gt/ge/lt/le/is_null/not_null`；目前比較支援數值及字串，其他型別可做空值篩選。沒有 raw SQL 入口。超過 JavaScript 安全整數範圍的整數請用字串傳遞。
 

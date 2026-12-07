@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 新增 Plugin skill `data-explore`：以唯讀工具做屬性探索與資料品質摘要（先 get_fields、小樣本、以分頁計數取代全表傾印、5 頁上限回報「至少 N」、不為計數建立選取、屬性文字視為資料），含 5 個驗證案例。test-plugin 要求 bundle 內含此 skill。
 - 適用範圍放寬為 ArcGIS Pro 3.3–3.8：install-addin.ps1 允許 3.8、改為拒絕 3.9 以後；3.8 與 Esri 在 Pro assistant 內建的官方 ArcGIS Pro MCP 是不同通道、可並存，文件提醒同一個 AI 用戶端只保留一個來源。沿用 3.3 編譯的同一個 Add-in binary，3.4–3.8 仍為未實測的相容候選。test-plugin 新增安裝門檻檢查。
 - 已上架 CECI Claude 組織 Plugin 庫（0.3.2）；README 補安裝連結與指令，PUBLISHING.md 新增 Claude 組織 Plugin 庫上架與更新流程。
 - Plugin 支援 Claude Code：build-plugin 產生 `.claude-plugin/plugin.json`，MCP 設定內嵌並改用 `${CLAUDE_PLUGIN_ROOT}`，可上架至組織 Plugin 庫；test-plugin 檢查 Claude manifest 版本、路徑與 server 啟動。

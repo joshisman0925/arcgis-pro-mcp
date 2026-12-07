@@ -42,7 +42,7 @@ for (const skill of await readdir(path.join(isolated, 'skills'))) {
   const description = /^description: (.+)$/m.exec(front)?.[1]?.trim() ?? '';
   assert.ok(description.length >= 40 && description.length <= 1024, `skills/${skill} description length ${description.length}`);
 }
-for (const f of ['skills/setup/SKILL.md', 'skills/spatial-check/SKILL.md', 'scripts/install-addin.ps1', 'INSTALL-PROMPT.md', 'UPDATE-PROMPT.md', 'LICENSE', 'PRIVACY.md', 'SECURITY.md']) await access(path.join(isolated, f));
+for (const f of ['skills/setup/SKILL.md', 'skills/spatial-check/SKILL.md', 'skills/data-explore/SKILL.md', 'scripts/install-addin.ps1', 'INSTALL-PROMPT.md', 'UPDATE-PROMPT.md', 'LICENSE', 'PRIVACY.md', 'SECURITY.md']) await access(path.join(isolated, f));
 if (!process.env.PLUGIN_TEST_ROOT) {
   // Policy documents users read in the plugin must match the reviewed repository copies.
   for (const f of ['LICENSE', 'PRIVACY.md', 'SECURITY.md', 'TOOLS.md', 'COMPATIBILITY.md', 'INSTALL-PROMPT.md', 'UPDATE-PROMPT.md']) {
