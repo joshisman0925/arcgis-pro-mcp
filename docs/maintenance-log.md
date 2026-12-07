@@ -151,3 +151,15 @@
 - 變更：install-addin.ps1 門檻由 `Minor -ge 8` 改 `-ge 9`；README、COMPATIBILITY、安裝／更新提示詞、setup skill、plugin manifest 改標 3.3–3.8，3.8 標「尚未實機驗收」並提示同一用戶端只保留一個 Pro MCP 來源；test-plugin 檢查門檻。Add-in binary 不變（net8／Pro 3.3 SDK）。
 - 驗證：`npm test`、`test:plugin` 通過；本機 Pro 3.3 `install-addin.ps1 -CheckOnly` 正常。
 - 未驗證：本機只有 Pro 3.3，3.8 載入 Add-in 與工具實跑尚未測，需在 3.8 電腦依 LIVE-ACCEPTANCE.md 驗收；載入失敗才需新增 net10／3.8 SDK 編譯 target。
+
+## 2026-12-07（Claude 排程）— data-explore skill、Dependabot 處理、官方規範複查
+
+- 起點：main 與 origin 同步；開啟中 PR 為 Dependabot #21（inspector 2.15.0 → 2.16.0，CI／Security 全綠、CLEAN）與 #23（actions/setup-dotnet 6.0.0 → 6.1.0，Security Gate 為 12-01 舊 run 的紅燈，base 已落後）。未追蹤 docs/claude-schedule-handoff.md 保留不提交。專案無 AGENTS.md。
+- 依賴：`npm audit` 0 弱點。#21 合併（c0407d8，merge commit）；#23 留言 `@dependabot rebase` 待重跑 CI，下次接續（setup-dotnet 6.1.0 已發布逾 3 週，冷卻期已過）。
+- 改善：新增 Plugin skill `plugin-template/skills/data-explore`：唯讀屬性探索與資料品質摘要。先 get_fields、只取必要欄位與小樣本；以 query_features 分頁計數取代全表傾印，5 頁（5000 筆）上限回報「至少 N」；不為計數建立選取；OR 條件分次查；屬性文字視為資料；5 個驗證案例對應拋棄式 review fixture（Roads／Parcels／Wells 實際欄位已核對）。TOOLS.md 查詢段落與 CHANGELOG 同步；test-plugin 要求 bundle 內含此 skill。
+- 證據：`npm run build:plugin` 重建，bundle 只新增 skill 與 TOOLS.md 副本變動；`npm test` exit 0；`npm run test:plugin` exit 0（list_sessions 736 ms，38 工具、skill frontmatter 與副本一致）。
+- 未執行：5 個 skill 案例未以真實 Pro／AI 用戶端實跑（list_sessions 回傳無 Pro 執行中）；VSCode F5 未操作（無人值守，以一次性指令執行）；Add-in 0.3.2 Pro 實測與 Pro 3.8 驗收仍待使用者環境。
+- 官方查核（2026-12-07）：三頁可開啟，資格不變（本機 MCP 仍限允許名單）；差異寫入 PUBLISHING.md（MCP 變更每日掃描／Rescan、skill 變更需新 ZIP、Email 申訴）。MCP Registry 仍為預覽版。
+- 版本：未變更版本、未發版（skill／文件變更，無 Add-in 或 server 執行期變更）。下次發 0.3.3 時一併重新上架組織 Plugin 庫。
+- 背景程序：只執行一次性指令（npm audit／outdated、build:plugin、npm test、test:plugin），皆已自行結束；未啟動常駐程序。
+- 下一步：#23 rebase 後合併；地圖製作與匯出結果驗證 skill；Pro 開啟 review.aprx 時實跑 data-explore／spatial-check 案例。
