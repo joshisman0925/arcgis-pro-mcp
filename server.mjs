@@ -48,14 +48,16 @@ export function createServer({ invoke = bridge, sessions = listSessions } = {}) 
         // Only process/capability discovery is guaranteed to stay closed-world.
         openWorldHint: !['list_sessions', 'ping', 'list_geoprocessing_tools'].includes(name),
       },
-    }, async args => {
+    }, async (args, ctx) => {
       try {
         const { processId: pid, ...parameters } = args;
+        // A cancelled call that is still queued must not reach Pro (see bridge.mjs).
+        const signal = ctx?.mcpReq?.signal;
         if (name !== 'list_sessions' && !legacyActions.has(name)) {
-          const status = await invoke(pid, { action: 'ping' });
+          const status = await invoke(pid, { action: 'ping' }, { signal });
           if (!status.actions?.includes(name)) throw new Error('This tool requires Pro Add-in 0.3.0 or newer. Install the new .esriAddinX and reopen Pro after saving your work.');
         }
-        const value = name === 'list_sessions' ? await sessions() : await invoke(pid, { action: name, ...parameters });
+        const value = name === 'list_sessions' ? await sessions() : await invoke(pid, { action: name, ...parameters }, { signal });
         return { content: [{ type: 'text', text: JSON.stringify(value) }] };
       } catch (error) {
         return { isError: true, content: [{ type: 'text', text: error.message ?? String(error) }] };

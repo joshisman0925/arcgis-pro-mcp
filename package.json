@@ -7,7 +7,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node scripts/check-lockfile.mjs && node scripts/check-submission.mjs && node test.mjs && node test-tools.mjs",
+    "test": "node scripts/check-lockfile.mjs && node scripts/check-submission.mjs && node test.mjs && node test-tools.mjs && node test-bridge.mjs",
     "test:tools": "node test-tools.mjs",
     "test:pro": "node test-pro.mjs",
     "test:inspector": "node test-inspector.mjs",
