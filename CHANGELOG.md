@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- 修正取消語意：用戶端取消仍在排隊（例如排在地理處理之後）的工具呼叫時，bridge 不再於前一個呼叫結束後把它送到 Pro；連線重試與連線建立瞬間也會檢查取消。已送出的呼叫仍等 Pro 回應，不誤報為已取消。新增 test-bridge.mjs（假 pipe、不需 Pro）驗證預先取消不連線、排隊中取消不送出且佇列繼續運作、送出後取消仍取得結果，以及 legacy／auto 兩種協定經 MCP 取消的端到端行為；README、SECURITY.md 與 arcgis-pro skill 同步說明。
 - 新增 Plugin skill `data-explore`：以唯讀工具做屬性探索與資料品質摘要（先 get_fields、小樣本、以分頁計數取代全表傾印、5 頁上限回報「至少 N」、不為計數建立選取、屬性文字視為資料），含 5 個驗證案例。test-plugin 要求 bundle 內含此 skill。
 - 適用範圍放寬為 ArcGIS Pro 3.3–3.8：install-addin.ps1 允許 3.8、改為拒絕 3.9 以後；3.8 與 Esri 在 Pro assistant 內建的官方 ArcGIS Pro MCP 是不同通道、可並存，文件提醒同一個 AI 用戶端只保留一個來源。沿用 3.3 編譯的同一個 Add-in binary，3.4–3.8 仍為未實測的相容候選。test-plugin 新增安裝門檻檢查。
 - 已上架 CECI Claude 組織 Plugin 庫（0.3.2）；README 補安裝連結與指令，PUBLISHING.md 新增 Claude 組織 Plugin 庫上架與更新流程。
