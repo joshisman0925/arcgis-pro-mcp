@@ -22348,10 +22348,10 @@ import path from "node:path";
 // bridge.mjs
 import net from "node:net";
 var queues = /* @__PURE__ */ new Map();
-function bridge(processId, request) {
+function bridge(processId, request, { signal } = {}) {
   const previous = queues.get(processId) ?? Promise.resolve();
   const current = previous.catch(() => {
-  }).then(() => connectWithRetry(processId, request));
+  }).then(() => connectWithRetry(processId, request, signal));
   queues.set(processId, current);
   const cleanup = () => {
     if (queues.get(processId) === current) queues.delete(processId);
@@ -22359,17 +22359,23 @@ function bridge(processId, request) {
   current.then(cleanup, cleanup);
   return current;
 }
-async function connectWithRetry(processId, request) {
+function cancelledBeforeSend() {
+  const error2 = new Error("Request was cancelled before it was sent to Pro; nothing was changed.");
+  error2.code = "ECANCELLED";
+  return error2;
+}
+async function connectWithRetry(processId, request, signal) {
   for (let attempt = 0; ; attempt++) {
+    if (signal?.aborted) throw cancelledBeforeSend();
     try {
-      return await bridgeOnce(processId, request);
+      return await bridgeOnce(processId, request, signal);
     } catch (error2) {
       if (attempt >= 20 || !["ENOENT", "EBUSY"].includes(error2.code)) throw error2;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 }
-function bridgeOnce(processId, request) {
+function bridgeOnce(processId, request, signal) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(`\\\\.\\pipe\\CodexArcGISPro-${processId}`);
     let buffer = "";
@@ -22378,6 +22384,10 @@ function bridgeOnce(processId, request) {
     socket.setEncoding("utf8");
     let connected = false;
     socket.once("connect", () => {
+      if (signal?.aborted) {
+        reject(cancelledBeforeSend());
+        return socket.destroy();
+      }
       connected = true;
       socket.write(JSON.stringify(request) + "\n");
     });
@@ -22447,14 +22457,15 @@ function createServer({ invoke = bridge, sessions = listSessions } = {}) {
         // Only process/capability discovery is guaranteed to stay closed-world.
         openWorldHint: !["list_sessions", "ping", "list_geoprocessing_tools"].includes(name2)
       }
-    }, async (args) => {
+    }, async (args, ctx) => {
       try {
         const { processId: pid2, ...parameters } = args;
+        const signal = ctx?.mcpReq?.signal;
         if (name2 !== "list_sessions" && !legacyActions.has(name2)) {
-          const status = await invoke(pid2, { action: "ping" });
+          const status = await invoke(pid2, { action: "ping" }, { signal });
           if (!status.actions?.includes(name2)) throw new Error("This tool requires Pro Add-in 0.3.0 or newer. Install the new .esriAddinX and reopen Pro after saving your work.");
         }
-        const value = name2 === "list_sessions" ? await sessions() : await invoke(pid2, { action: name2, ...parameters });
+        const value = name2 === "list_sessions" ? await sessions() : await invoke(pid2, { action: name2, ...parameters }, { signal });
         return { content: [{ type: "text", text: JSON.stringify(value) }] };
       } catch (error2) {
         return { isError: true, content: [{ type: "text", text: error2.message ?? String(error2) }] };

@@ -163,3 +163,16 @@
 - 版本：未變更版本、未發版（skill／文件變更，無 Add-in 或 server 執行期變更）。下次發 0.3.3 時一併重新上架組織 Plugin 庫。
 - 背景程序：只執行一次性指令（npm audit／outdated、build:plugin、npm test、test:plugin），皆已自行結束；未啟動常駐程序。
 - 下一步：#23 rebase 後合併；地圖製作與匯出結果驗證 skill；Pro 開啟 review.aprx 時實跑 data-explore／spatial-check 案例。
+## 2026-12-11（Claude 排程，週五）— 排隊中取消不送到 Pro、官方規範複查
+
+- 起點：main 與 origin 同步；開啟中 PR 只有 Dependabot #23（setup-dotnet 6.0.0 → 6.1.0），12-07 留言 `@dependabot rebase` 後仍未重跑（BEHIND，Security Gate 為 12-01 舊紅燈）。main 最近 Security Scan（12-07 排程）成功。未追蹤 docs/claude-schedule-handoff.md 保留不提交。專案無 AGENTS.md。本機 ArcGIS Pro 未執行。
+- 依賴：`npm audit` 0 弱點。
+- 安全／正確性發現（逾時取消）：bridge 對同一 Pro 逐一排隊，但工具處理函式忽略 MCP 取消訊號。用戶端取消排在 120 秒地理處理之後的寫入（例如 rename_layer、update_attributes）時，前一個呼叫結束後仍會把它送到 Pro 執行，使用者以為已取消的修改仍發生。
+- 修正：server.mjs 把 `ctx.mcpReq.signal` 傳給 ping 預檢與實際呼叫；bridge.mjs 在輪到該要求、每次連線重試前與連線建立瞬間檢查取消，已取消就回 `ECANCELLED`「nothing was changed」且不寫入 pipe（Add-in 對空連線丟棄並重建 listener）。已送出的要求仍等 Pro 回應，不誤報為已取消。README、SECURITY.md、arcgis-pro skill、CHANGELOG 同步；Plugin bundle 重建（只有 bridge／server、SECURITY.md 與 skill 副本變動）。
+- 測試：新增 test-bridge.mjs（假 pipe，不需 Pro）並接進 npm test：預先取消不連線、排隊中取消不送出且佇列繼續、送出後取消仍取得結果、legacy／auto 兩種協定經 MCP 端到端取消。反向驗證：分別還原 server.mjs、bridge.mjs 時測試皆失敗。
+- 證據：`npm test` exit 0；`npm run test:plugin` exit 0（list_sessions 829 ms，38 工具）；`git diff --check` 乾淨。
+- 未執行：真實 Pro 上的取消行為（需 Pro 執行中的長時間地理處理，本次 Pro 未開）；VSCode F5 未操作（無人值守，以一次性指令執行）；Add-in 0.3.2 Pro 實測、Pro 3.8 驗收與 skill 案例實跑仍待使用者環境。此修正只改 MCP Server，不需新 Add-in。
+- Dependabot #23：bot 未回應 rebase，改以 codex/bump-setup-dotnet-6.1.0 從最新 main 套用同一變更跑完整 CI（已核對 v6.1.0 tag SHA 0f4a354 相符，2026-11-03 發布，冷卻期已過）。
+- 官方查核（2026-12-11）：三頁可開啟，資格不變；差異寫入 PUBLISHING.md（本機 MCP 走「Skills only」是否仍需 5+3 案例與影片待確認、既有 skills-only Plugin 不能事後加 MCP、儀表板 Appeal）。MCP Registry 仍為預覽版。
+- 版本：未變更版本、未發版。累積的 Server 執行期修正（取消）可隨 0.3.3 發布；Add-in 0.3.2 變更仍待 Pro 實測。
+- 背景程序：只執行一次性指令（npm audit、build:plugin、npm test、test:plugin、node test-bridge.mjs），皆已自行結束；未啟動常駐程序或 server。
