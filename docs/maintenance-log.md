@@ -176,3 +176,16 @@
 - 官方查核（2026-12-11）：三頁可開啟，資格不變；差異寫入 PUBLISHING.md（本機 MCP 走「Skills only」是否仍需 5+3 案例與影片待確認、既有 skills-only Plugin 不能事後加 MCP、儀表板 Appeal）。MCP Registry 仍為預覽版。
 - 版本：未變更版本、未發版。累積的 Server 執行期修正（取消）可隨 0.3.3 發布；Add-in 0.3.2 變更仍待 Pro 實測。
 - 背景程序：只執行一次性指令（npm audit、build:plugin、npm test、test:plugin、node test-bridge.mjs），皆已自行結束；未啟動常駐程序或 server。
+
+## 2026-12-18（Claude 排程，週五）— map-export skill、vite Critical 弱點、Dependabot 處理、官方規範複查
+
+- 起點：main 與 origin 同步；開啟中 PR 為 Dependabot #30（actions/setup-node 7.1.0 → 7.2.0）與 #31（inspector 2.16.0 → 2.17.0），兩者 CI／Security 皆綠且 CLEAN。main 最近 Security Scan（12-14 排程）成功。未追蹤 docs/claude-schedule-handoff.md 保留不提交。專案無 AGENTS.md。本機 ArcGIS Pro 開著使用者自己的專案（非拋棄式 fixture），本次未對 Pro 下任何工具呼叫。
+- Dependabot：#31 核對 inspector 2.17.0（2026-11-27 發布）後合併（c60c89e，merge commit）。#30 核對 setup-node v7.2.0 tag SHA 8fccf15 與 PR 相符（2026-12-02 發布）；合併 #31 後 #30 落後，`gh pr update-branch` 後重跑 CI，Security Gate 轉紅。
+- 安全發現：Security Gate 的 OSV-Scanner 回報 vite 8.3.4 Critical（GHSA-p4f5-76q4-ffq7，CVSS 9.1，修補版 8.3.7），為 inspector 傳遞的 devDependency，不進 Plugin bundle、不在執行期載入；main 本身同樣受影響（舊 lockfile 已是 8.3.4，新公告才觸發）。
+- 修正：lockfile 中 vite 8.3.4 → 8.3.8（`npm install -D vite@8.3.8` 後還原 package.json 再 `npm install`，package.json 不變）。`npm update vite` 會跳到 2026-12-15 才發布的 8.4.4 並多帶新套件，冷卻期不足故不採用。rolldown 1.2.14 → 1.2.19 隨之更新並新增其 wasm32-wasi 選用綁定的 lockfile 項目（Windows 不安裝），npm 另把數個套件標上 `"peer": true`；`npm ci` 後所有測試通過。
+- 改善：新增 Plugin skill `plugin-template/skills/map-export`：export_map／export_layout 的選擇、DPI 與像素大小、與使用者約定新檔路徑且不刪改既有檔、匯出前記錄相機／可見度／透明度／符號還原 token 並於匯出後還原、核對回傳 outputPath／format／dpi／bytes、未實際檢視不宣稱內容正確、匯出不儲存專案；5 個案例對應 review fixture（Review Layout、exports\existing-report.pdf 已核對 create-review-fixture.py）。實作細節已對照 addin/ViewTools.cs Export（回傳 outputPath、format、dpi、bytes）與 LayerInfo（visible、transparency）。TOOLS.md、CHANGELOG 同步；test-plugin 要求 bundle 內含此 skill。
+- 證據：`npm run build:plugin` 重建，bundle 只新增 skill 與 TOOLS.md 副本變動；乾淨 `npm ci` 後 `npm test` exit 0、`npm run test:plugin` exit 0（list_sessions 343 ms，38 工具）、`claude plugin validate plugins/arcgis-pro-mcp` 通過（README 缺 marketplace 安裝行的既有警告）、`git diff --check` 乾淨。本機 `npm audit` endpoint 回錯，弱點修補以 PR CI 的 OSV-Scanner 驗證。
+- 未執行：map-export 5 個案例未以真實 Pro／AI 用戶端實跑（Pro 開著使用者專案，不在其上測試）；VSCode F5 未操作（無人值守，以一次性指令執行）；Add-in 0.3.2 Pro 實測、Pro 3.8 驗收、data-explore／spatial-check 案例實跑仍待使用者環境。
+- 官方查核（2026-12-18）：三頁可開啟，資格不變；差異寫入 PUBLISHING.md（只有組織擁有者可提交、新工具審核前不可用、含本機 MCP 仍以需要案例與影片準備）。MCP Registry 仍為預覽版。
+- 版本：未變更版本、未發版（skill／文件／devDependency 變更）。
+- 背景程序：只執行一次性指令（npm ci／install／update／prune、build:plugin、npm test、test:plugin、claude plugin validate），皆已自行結束；未啟動常駐程序或 server。系統中既有 node.exe 與 ArcGISPro.exe 非本次啟動，未動。
