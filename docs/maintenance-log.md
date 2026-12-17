@@ -187,5 +187,7 @@
 - 證據：`npm run build:plugin` 重建，bundle 只新增 skill 與 TOOLS.md 副本變動；乾淨 `npm ci` 後 `npm test` exit 0、`npm run test:plugin` exit 0（list_sessions 343 ms，38 工具）、`claude plugin validate plugins/arcgis-pro-mcp` 通過（README 缺 marketplace 安裝行的既有警告）、`git diff --check` 乾淨。本機 `npm audit` endpoint 回錯，弱點修補以 PR CI 的 OSV-Scanner 驗證。
 - 未執行：map-export 5 個案例未以真實 Pro／AI 用戶端實跑（Pro 開著使用者專案，不在其上測試）；VSCode F5 未操作（無人值守，以一次性指令執行）；Add-in 0.3.2 Pro 實測、Pro 3.8 驗收、data-explore／spatial-check 案例實跑仍待使用者環境。
 - 官方查核（2026-12-18）：三頁可開啟，資格不變；差異寫入 PUBLISHING.md（只有組織擁有者可提交、新工具審核前不可用、含本機 MCP 仍以需要案例與影片準備）。MCP Registry 仍為預覽版。
+- CI 修正：PR #32 首次 Connector tests 失敗，`npm ci` 回報 lockfile 缺 @emnapi/core、@emnapi/runtime 2.0.0-beta.2。原因是本機 npm 11.6.2 產生的 lockfile 省略 rolldown wasm32-wasi 選用綁定的 peer，而 CI（Node 22，npm 10.9）要求列出。改以 `npx npm@10 install --package-lock-only` 補齊兩筆；npm 10 與 npm 11 的 `npm ci` 都能安裝，之後 `npm test`、`test:plugin` 再次通過。今後產生 lockfile 用 npm 10（與 CI 同版）。
+- 安全發現（本機環境，需使用者處理）：本機 npm 全域設定 registry 為 `http://registry.npmjs.org/`（明文），npm 每次提示需 TLS。lockfile 的 resolved 仍記錄 HTTPS、CI 走 HTTPS，但本機新解析套件的 metadata 與 integrity 經明文取得，可被中間人竄改。本次以 HTTPS 逐一核對本 PR 變動的 27 個套件 integrity，全數相符。未修改使用者設定（可能因公司 proxy 刻意設定）；建議確認後改為 https。
 - 版本：未變更版本、未發版（skill／文件／devDependency 變更）。
-- 背景程序：只執行一次性指令（npm ci／install／update／prune、build:plugin、npm test、test:plugin、claude plugin validate），皆已自行結束；未啟動常駐程序或 server。系統中既有 node.exe 與 ArcGISPro.exe 非本次啟動，未動。
+- 背景程序：只執行一次性指令（npm ci／install／update／prune、npx npm@10、build:plugin、npm test、test:plugin、claude plugin validate），皆已自行結束；未啟動常駐程序或 server。系統中既有 node.exe 與 ArcGISPro.exe 非本次啟動，未動。
