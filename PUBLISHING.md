@@ -53,6 +53,8 @@ codex plugin add arcgis-pro-mcp@joshisman-gis
 
 2026-12-11 複查（[submission](https://developers.openai.com/plugins/deploy/submission)、[desktop-only](https://developers.openai.com/plugins/deploy/desktop-only)、[MCP Registry quickstart](https://modelcontextprotocol.io/registry/quickstart) 皆可開啟；submission 頁後段仍取自摘要）：資格不變，本機 MCP 仍「limited to approved partners」，須以 organization ID 申請允許名單後以「Skills only」上傳 ZIP。待向 OpenAI 窗口確認：(1) submission 頁寫明「Skills-only plugins don't need MCP review cases or a demo recording」，而本機 MCP 也走「Skills only」入口，是否仍須 5 正／3 負案例與操作影片不明確，本專案先保留已備案例；(2) release notes 列在「Prepare」項目、未標選填，先保留草稿。新增細節：既有 skills-only Plugin 目前不能事後加入 MCP Server，首次提交就須含本機 MCP 設定；自動 MCP 掃描結果可在儀表板「Appeal」、申訴期間暫停自動更新；每日重新掃描描述的是 hosted MCP，對 stdio 是否適用未明說。MCP Registry 仍為預覽版，要求不變。
 
+2026-12-18 複查（[submission](https://developers.openai.com/plugins/deploy/submission)、[desktop-only](https://developers.openai.com/plugins/deploy/desktop-only)、[MCP Registry quickstart](https://modelcontextprotocol.io/registry/quickstart) 皆可開啟；submission 頁約後 15k 字元仍只取得摘要）：資格不變，desktop-only 頁仍寫明本機 MCP「limited to approved partners」，須把 organization ID 交給 OpenAI 窗口並等確認後才提交。先前列出的規則（網域驗證、每日掃描、同時一個審核、metadata／skill 變更需新 ZIP、Email／儀表板申訴、skills-only 不能事後加 MCP、不可含 hooks、每個 Plugin 只連一個 MCP、審核帳號不得需 MFA）在原文皆仍存在。差異：(1) 原文明寫只有組織擁有者能提交，其他成員需 Apps Management Write；(2) 新工具在審核通過前不可用，待審更新期間沿用上次核准的 metadata（主要描述 hosted MCP）；(3) 原文寫「plugin contains only skills」才省略 review 與 MCP 設定，本 Plugin 含本機 MCP，仍以需要 5 正／3 負案例與操作影片準備，待 OpenAI 窗口確認。MCP Registry 仍為預覽版，npm 型伺服器要求不變（公開 npm、`mcpName` 以 `io.github.<user>/` 開頭、server.json schema 2025-12-11、描述 ≤100 字元）。
+
 下次查核時重新開啟以上連結，記錄差異與查核日期。
 
 ## 維護者建置與驗證
