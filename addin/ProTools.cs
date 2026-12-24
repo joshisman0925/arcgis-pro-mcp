@@ -30,6 +30,8 @@ internal static partial class ProTools
         var action = S(r, "action");
         if (!Actions.Contains(action)) throw new ArgumentException("Unknown action");
         if (action == "ping") return new { connected = true, processId = Environment.ProcessId, version = "0.3.2", actions = Actions };
+        // On the start page there is no project; say so instead of a null reference from Project.Current.
+        if (Project.Current == null) throw new InvalidOperationException("No ArcGIS Pro project is open; open a project first, then retry.");
         if (action == "run_geoprocessing") return await RunGeoprocessing(r);
         if (action == "activate_map") {
             var map = await QueuedTask.Run(() => Project.Current.GetItems<MapProjectItem>().Select(i => i.GetMap()).SingleOrDefault(m => m.URI == S(r, "mapUri"))

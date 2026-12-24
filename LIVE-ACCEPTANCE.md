@@ -6,6 +6,7 @@
 | --- | --- | --- |
 | 唯讀：ping、地圖、欄位、選取、專案狀態、地圖／版面清單、相機、GP 白名單、屬性查詢、資料來源、符號、柵格 | Connector — live MCP read-only test | PASS，未寫入 |
 | 可還原：28 個工具，含圖層管理、外觀、選取／縮放、設色與還原、3D 高程、地圖切換、相機、PNG／PDF 地圖匯出、五項 GP | Connector — live reversible test | PASS；只寫暫存資料，已移除暫存群組並還原地圖與相機，未儲存專案或資料編輯 |
+| create_map（2026-12-24，Pro 3.3、Add-in 0.3.2、Server 0.3.3） | 手動 MCP 呼叫 | PASS：建立 2D 地圖（WKID 3826、無底圖）並成為作用中地圖、get_map 回傳相同 URI；同名（大小寫不同）拒絕；無效 WKID 999999 拒絕且未建立地圖。未儲存專案 |
 | 尚未驗收：update_attributes、create_feature、save_edits、save_project、export_layout | — | 需隔離測試專案與複製資料；當時測試專案沒有版面 |
 
 下方矩陣中，「更新屬性」「建立圖徵」「儲存資料」「儲存專案」及版面匯出仍待執行；其餘列已由上述兩輪涵蓋。快照跨圖層／重開 Pro 後拒絕、來源失效圖層等拒絕案例未列入自動測試，需人工補驗。

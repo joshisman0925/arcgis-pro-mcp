@@ -5,6 +5,8 @@
 ## 0.3.3（2026-12-24）
 
 - 版本：Plugin 與 MCP Server 0.3.3、Pro Add-in 0.3.2。Add-in 0.3.2 同時帶上本節以下標註「需下一版 Add-in」的修正（get_layer_source 坐標系、Add-in 端 outputPath 檢查）。
+- Pro 停在開始頁（沒有開專案）時，除 ping 外的工具改回「No ArcGIS Pro project is open」，不再回 null reference。
+- 真實 Pro 3.3 驗證 create_map（2D、WKID 3826、同名與無效 WKID 拒絕），記於 LIVE-ACCEPTANCE.md。
 - 修正 build-plugin 把 native/checksums.json 的 Add-in 版本寫死為 0.3.1：改由 addin/Config.daml 讀取，否則 install-addin.ps1 會因 DAML 與 checksums 版本不符拒絕安裝新 Add-in；test-plugin 新增兩者一致的檢查。
 - 新增工具 `create_map`：在目前專案新增空白 2D 地圖、local scene 或 global scene，可指定 WKID 與是否加預設底圖，同名地圖會拒絕，建立後開新視窗並等到成為作用中地圖；不儲存專案。Add-in 升為 0.3.2（`activate_map` 與 `create_map` 共用開窗等待邏輯）；舊 Add-in 呼叫時，Server 的升級提示改為列出該工具需要的 Add-in 版本。工具總數 38 → 39。
 - 修補開發相依弱點：vite 8.3.4 → 8.3.8（GHSA-p4f5-76q4-ffq7，Critical，經 @modelcontextprotocol/inspector 傳遞的 devDependency），只影響 package-lock.json，不影響 Plugin bundle。刻意選 8.3.8（2026-11-11 發布、已含修補），不跟到 2026-12-15 才發布的 8.4.4。

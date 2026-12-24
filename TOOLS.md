@@ -111,4 +111,6 @@ Project 工具目前不提供自訂 datum transformation；涉及不同 datum �
 - 唯讀：連線、地圖、欄位、選取、專案狀態、地圖／版面清單、相機、GP 白名單、屬性查詢、資料來源、符號與柵格資訊。
 - 可還原操作（28 個工具）：圖層新增／分組／排序／改名／移除、顯示與透明度、條件選取與縮放、單一／分級設色與還原、3D 高程與垂直誇張、地圖切換、相機、PNG／PDF 地圖匯出，以及 Buffer、Clip、Intersect、Project、CopyFeatures 五項 GP。只寫入暫存資料，未儲存專案或資料編輯。
 
+0.3.3 於 2026-12-24 在真實 Pro 3.3（Add-in 0.3.2）驗證 `create_map`：建立 2D 地圖並成為作用中地圖、同名拒絕、無效 WKID 拒絕且不留下地圖。local_scene、global_scene 與 `project_default` 底圖只有模擬測試。
+
 尚未真實驗收：`update_attributes`、`create_feature`、`save_edits`、`save_project`、`export_layout`（測試專案無版面）。這幾項需在隔離測試專案與複製資料上進行，完成前不要在正式資料使用。
