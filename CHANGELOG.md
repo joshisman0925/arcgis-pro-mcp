@@ -5,6 +5,8 @@
 ## 0.3.3（2026-12-24）
 
 - 版本：Plugin 與 MCP Server 0.3.3、Pro Add-in 0.3.2。Add-in 0.3.2 同時帶上本節以下標註「需下一版 Add-in」的修正（get_layer_source 坐標系、Add-in 端 outputPath 檢查）。
+- 修補開發相依弱點：hono 4.13.19 → 4.13.26（GHSA-fchq-xxfc-3c5m，Low，經 @modelcontextprotocol/inspector 傳遞的 devDependency），只影響 package-lock.json，不影響 Plugin bundle；選已含修補且發布較久的 4.13.26，不跟到 4.13.28。
+- Add-in OutputPath.cs 磁碟根目錄規則改寫成 `[/\x5C]`：原本字面上的雙反斜線會編進 DLL，被 check-package-privacy.ps1 誤判為 UNC 路徑而擋下打包；規則語意不變，OutputPathTests 37 項通過。
 - Pro 停在開始頁（沒有開專案）時，除 ping 外的工具改回「No ArcGIS Pro project is open」，不再回 null reference。
 - 真實 Pro 3.3 驗證 create_map（2D、WKID 3826、同名與無效 WKID 拒絕），記於 LIVE-ACCEPTANCE.md。
 - 修正 build-plugin 把 native/checksums.json 的 Add-in 版本寫死為 0.3.1：改由 addin/Config.daml 讀取，否則 install-addin.ps1 會因 DAML 與 checksums 版本不符拒絕安裝新 Add-in；test-plugin 新增兩者一致的檢查。
