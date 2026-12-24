@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Windows;
 using ArcGIS.Core.CIM;
 using ArcGIS.Core.Data;
+using ArcGIS.Core.Geometry;
 using ArcGIS.Desktop.Core;
 using ArcGIS.Desktop.Framework;
 using ArcGIS.Desktop.Framework.Threading.Tasks;
@@ -18,7 +19,7 @@ internal static partial class ProTools
         "ping", "get_map", "get_fields", "get_selection", "set_visibility", "rename_layer",
         "query_features", "get_layer_source", "select_features", "clear_selection", "zoom_to",
         "get_renderer", "set_simple_renderer", "set_graduated_renderer", "restore_renderer", "set_transparency",
-        "add_layer", "remove_layer", "create_group", "move_layer", "list_maps", "activate_map",
+        "add_layer", "remove_layer", "create_group", "move_layer", "list_maps", "activate_map", "create_map",
         "get_raster_info", "get_camera", "set_camera", "set_layer_elevation", "set_vertical_exaggeration",
         "list_layouts", "export_map", "export_layout", "list_geoprocessing_tools", "run_geoprocessing",
         "update_attributes", "create_feature", "get_project_state", "save_edits", "save_project"
@@ -28,23 +29,16 @@ internal static partial class ProTools
     {
         var action = S(r, "action");
         if (!Actions.Contains(action)) throw new ArgumentException("Unknown action");
-        if (action == "ping") return new { connected = true, processId = Environment.ProcessId, version = "0.3.1", actions = Actions };
+        if (action == "ping") return new { connected = true, processId = Environment.ProcessId, version = "0.3.2", actions = Actions };
+        // On the start page there is no project; say so instead of a null reference from Project.Current.
+        if (Project.Current == null) throw new InvalidOperationException("No ArcGIS Pro project is open; open a project first, then retry.");
         if (action == "run_geoprocessing") return await RunGeoprocessing(r);
         if (action == "activate_map") {
             var map = await QueuedTask.Run(() => Project.Current.GetItems<MapProjectItem>().Select(i => i.GetMap()).SingleOrDefault(m => m.URI == S(r, "mapUri"))
                 ?? throw new ArgumentException("Map URI not found"));
-            var activated = await UI(async () => {
-                var existing = FrameworkApplication.Panes.OfType<ArcGIS.Desktop.Framework.Contracts.Pane>().FirstOrDefault(p => p is IMapPane mp && mp.MapView?.Map?.URI == map.URI);
-                if (existing != null) existing.Activate();
-                else await FrameworkApplication.Panes.CreateMapPaneAsync(map);
-                return new { mapUri = map.URI, name = map.Name };
-            });
-            for (var attempt = 0; attempt < 30; attempt++) {
-                if (await QueuedTask.Run(() => MapView.Active?.Map?.URI == map.URI)) return activated;
-                await Task.Delay(100);
-            }
-            throw new InvalidOperationException("Map pane was activated but is not ready yet; wait and call get_map before the next map operation.");
+            return await OpenMapPane(map, new { mapUri = map.URI, name = map.Name });
         }
+        if (action == "create_map") return await CreateMap(r);
         if (action == "save_edits") {
             Confirm(r, "confirmAllPendingEdits");
             return await UI(async () => {
@@ -64,6 +58,54 @@ internal static partial class ProTools
     }
 
     private static async Task<object> UI(Func<Task<object>> action) => await Application.Current.Dispatcher.InvokeAsync(action).Task.Unwrap();
+
+    // Activate the map's pane (or open one) and wait until it is the active view, so the next tool targets it.
+    private static async Task<object> OpenMapPane(Map map, object result)
+    {
+        await UI(async () => {
+            var existing = FrameworkApplication.Panes.OfType<ArcGIS.Desktop.Framework.Contracts.Pane>().FirstOrDefault(p => p is IMapPane mp && mp.MapView?.Map?.URI == map.URI);
+            if (existing != null) existing.Activate();
+            else await FrameworkApplication.Panes.CreateMapPaneAsync(map);
+            return result;
+        });
+        for (var attempt = 0; attempt < 30; attempt++) {
+            if (await QueuedTask.Run(() => MapView.Active?.Map?.URI == map.URI)) return result;
+            await Task.Delay(100);
+        }
+        throw new InvalidOperationException("Map pane was activated but is not ready yet; wait and call get_map before the next map operation.");
+    }
+
+    private static async Task<object> CreateMap(JsonElement r)
+    {
+        var name = S(r, "name").Trim();
+        var mapType = Optional(r, "mapType") ?? "map";
+        if (mapType is not ("map" or "local_scene" or "global_scene")) throw new ArgumentException("mapType must be map, local_scene or global_scene");
+        int? wkid = r.TryGetProperty("wkid", out var w) && w.ValueKind == JsonValueKind.Number ? w.GetInt32() : null;
+        if (wkid != null && mapType == "global_scene") throw new ArgumentException("A global scene uses WGS84 or Web Mercator; omit wkid");
+        var basemap = (Optional(r, "basemap") ?? "none") switch {
+            "none" => Basemap.None, "project_default" => Basemap.ProjectDefault,
+            _ => throw new ArgumentException("basemap must be none or project_default")
+        };
+        var map = await QueuedTask.Run(() => {
+            if (Project.Current.GetItems<MapProjectItem>().Any(i => string.Equals(i.Name, name, StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException("A map with this name already exists in the project; choose another name.");
+            SpatialReference? sr = null;
+            if (wkid is int id) {
+                try { sr = SpatialReferenceBuilder.CreateSpatialReference(id); }
+                catch (Exception e) { throw new ArgumentException($"Unknown spatial reference WKID {id}", e); }
+            }
+            var created = mapType switch {
+                "local_scene" => MapFactory.Instance.CreateMap(name, MapType.Scene, MapViewingMode.SceneLocal, basemap),
+                "global_scene" => MapFactory.Instance.CreateMap(name, MapType.Scene, MapViewingMode.SceneGlobal, basemap),
+                _ => MapFactory.Instance.CreateMap(name, MapType.Map, MapViewingMode.Map, basemap)
+            };
+            if (sr != null) created.SetSpatialReference(sr);
+            return created;
+        });
+        var info = await QueuedTask.Run(() => new { mapUri = map.URI, name = map.Name, type = map.MapType.ToString(),
+            viewingMode = map.DefaultViewingMode.ToString(), spatialReference = map.SpatialReference?.Wkid, projectSaved = false });
+        return await OpenMapPane(map, info);
+    }
     internal static MapView View() => MapView.Active ?? throw new InvalidOperationException("Open and activate a map or scene first.");
     internal static Layer Layer(JsonElement r) => View().Map.GetLayersAsFlattenedList().SingleOrDefault(l => l.URI == S(r, "layerUri"))
         ?? throw new ArgumentException("Layer URI not found in active map; call get_map again.");

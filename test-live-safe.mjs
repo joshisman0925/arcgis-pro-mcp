@@ -21,7 +21,7 @@ let failure;
 try {
   await client.connect(transport);
   const { sessions } = await call('list_sessions'); assert.equal(sessions.length, 1, 'Test requires exactly one Pro session'); pid = sessions[0].processId;
-  const status = await call('ping'); assert.ok(['0.3.0', '0.3.1'].includes(status.version));
+  const status = await call('ping'); assert.ok(['0.3.0', '0.3.1', '0.3.2'].includes(status.version));
   originalMap = await call('get_map'); originalCamera = (await call('get_camera')).camera;
   const source = originalMap.layers.find(l => l.type === 'FeatureLayer'); assert.ok(source, 'Need a feature layer');
   group = await call('create_group', { name: '__MCP_ACCEPTANCE_' + Date.now() });

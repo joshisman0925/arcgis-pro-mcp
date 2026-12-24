@@ -1,7 +1,7 @@
 {
   "name": "arcgis-pro-mcp",
-  "version": "0.3.2",
-  "description": "Read and operate ArcGIS Pro maps, layers, attributes and geoprocessing through 38 local MCP tools.",
+  "version": "0.3.3",
+  "description": "Read and operate ArcGIS Pro maps, layers, attributes and geoprocessing through 39 local MCP tools.",
   "author": {
     "name": "joshisman0925",
     "url": "https://github.com/joshisman0925"

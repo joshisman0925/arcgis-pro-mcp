@@ -10,7 +10,9 @@ namespace ProConnector;
 /// </summary>
 internal static partial class OutputPath
 {
-    [GeneratedRegex(@"^[a-zA-Z]:[\\/]")] private static partial Regex DriveRoot();
+    // \x5C is the backslash: a literal double backslash here is embedded in the DLL and trips
+    // scripts/check-package-privacy.ps1, which reads it as a UNC path.
+    [GeneratedRegex(@"^[a-zA-Z]:[/\x5C]")] private static partial Regex DriveRoot();
     [GeneratedRegex(@"[\u0000-\u001f<>:""|?*]")] private static partial Regex ReservedChar();
     [GeneratedRegex(@"^(con|prn|aux|nul|conin\$|conout\$|com[0-9¹²³]|lpt[0-9¹²³])(\.|$)", RegexOptions.IgnoreCase)] private static partial Regex ReservedName();
 

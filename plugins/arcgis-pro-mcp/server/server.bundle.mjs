@@ -22280,6 +22280,7 @@ var definitions = [
   ["move_layer", "Move layer", "Move into a group or the map root at a zero-based sibling index.", { ...layer, groupUri: text.optional(), index: number2().int().min(0).max(1e4) }, false, false, true],
   ["list_maps", "List project maps", "Read map names, URIs and map types from the current project.", base, true, false, true],
   ["activate_map", "Activate map", "Activate an existing map pane or open the map in a new pane.", { ...base, mapUri: text }, false, false, true],
+  ["create_map", "Create map", "Create a new empty 2D map or 3D scene in the current project and open it in a new pane (Add-in 0.3.2+). Refuses a name already used by a project map. Does not save the project.", { ...base, name, mapType: _enum(["map", "local_scene", "global_scene"]).default("map"), wkid: number2().int().positive().max(999999).optional().describe("Spatial reference WKID, e.g. 3826 TWD97 TM2; omitted keeps the Pro default. Not allowed for global_scene."), basemap: _enum(["none", "project_default"]).default("none").describe("none adds no basemap; project_default uses the project/portal default basemap") }, false, false, false],
   ["get_raster_info", "Read raster information", "Read raster source, extent, cell size, spatial reference, pixel type, band count and NoData.", layer, true, false, true],
   ["get_camera", "Read view camera", "Read camera coordinates, spatial reference, heading, pitch, roll and scale.", base, true, false, true],
   ["set_camera", "Set view camera", "Change supplied camera properties in current camera spatial reference; omitted values remain unchanged.", { ...base, x: number2().finite().optional(), y: number2().finite().optional(), z: number2().finite().optional(), heading: number2().min(-360).max(360).optional(), pitch: number2().min(-90).max(90).optional(), roll: number2().min(-180).max(180).optional(), scale: number2().positive().optional() }, false, false, true],
@@ -22308,12 +22309,14 @@ function outputPathProblem(outputPath) {
 }
 var toolNames = definitions.map(([name2]) => name2);
 var legacyActions = /* @__PURE__ */ new Set(["ping", "get_map", "get_fields", "get_selection", "set_visibility", "rename_layer"]);
+var minimumAddin = { create_map: "0.3.2" };
 function inputSchema(name2, shape) {
   return strictObject(shape).superRefine((args, ctx) => {
     const fail = (message) => ctx.addIssue({ code: "custom", message });
     if (name2 === "select_features" && !args.filters.length && !args.objectIds?.length) fail("Provide filters or Object IDs");
     if (name2 === "zoom_to" && args.target !== "full" && !args.layerUri) fail("This zoom target requires layerUri");
     if (name2 === "set_camera" && Object.keys(args).length === 1) fail("Provide at least one camera property");
+    if (name2 === "create_map" && args.mapType === "global_scene" && args.wkid !== void 0) fail("A global scene uses WGS84 or Web Mercator; omit wkid");
     if (["export_map", "export_layout", "run_geoprocessing"].includes(name2)) {
       const problem = outputPathProblem(args.outputPath);
       if (problem) fail(problem);
@@ -22443,7 +22446,7 @@ async function listSessions({ exec = run } = {}) {
   return { sessions };
 }
 function createServer({ invoke = bridge, sessions = listSessions } = {}) {
-  const server = new McpServer({ name: "arcgis-pro-local", version: "0.3.1" });
+  const server = new McpServer({ name: "arcgis-pro-local", version: "0.3.3" });
   for (const [name2, title, description, shape, readOnlyHint, destructiveHint, idempotentHint] of definitions) {
     server.registerTool(name2, {
       title,
@@ -22463,7 +22466,7 @@ function createServer({ invoke = bridge, sessions = listSessions } = {}) {
         const signal = ctx?.mcpReq?.signal;
         if (name2 !== "list_sessions" && !legacyActions.has(name2)) {
           const status = await invoke(pid2, { action: "ping" }, { signal });
-          if (!status.actions?.includes(name2)) throw new Error("This tool requires Pro Add-in 0.3.0 or newer. Install the new .esriAddinX and reopen Pro after saving your work.");
+          if (!status.actions?.includes(name2)) throw new Error(`This tool requires Pro Add-in ${minimumAddin[name2] ?? "0.3.0"} or newer. Install the new .esriAddinX and reopen Pro after saving your work.`);
         }
         const value = name2 === "list_sessions" ? await sessions() : await invoke(pid2, { action: name2, ...parameters }, { signal });
         return { content: [{ type: "text", text: JSON.stringify(value) }] };

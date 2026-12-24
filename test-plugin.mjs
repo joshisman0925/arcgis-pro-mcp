@@ -12,7 +12,7 @@ const isolated = await mkdtemp(path.join(tmpdir(), 'arcgis-plugin-isolated-'));
 await cp(source, isolated, { recursive: true });
 const json = async p => JSON.parse(await readFile(path.join(isolated, p), 'utf8'));
 const manifest = await json('plugin.json');
-assert.equal(manifest.version, '0.3.2');
+assert.equal(manifest.version, '0.3.3');
 assert.equal(manifest.license, 'MIT');
 assert.equal(manifest.extensions['com.openai'].requires_local_executor, true);
 const legacy = await json('.codex-plugin/plugin.json');
@@ -57,6 +57,8 @@ if (!process.env.PLUGIN_TEST_ROOT) {
 const checksums = await json('native/checksums.json');
 const native = await readFile(path.join(isolated, 'native/LocalProConnector.esriAddinX'));
 assert.equal(createHash('sha256').update(native).digest('hex').toUpperCase(), checksums.sha256);
+const daml = await readFile(new URL('./addin/Config.daml', import.meta.url), 'utf8');
+assert.equal(checksums.version, daml.match(/<AddInInfo[^>]*\sversion="([0-9.]+)"/)[1], 'checksums.json version must match the bundled Add-in');
 const server = config.mcpServers.arcgis_pro_local;
 assert.equal(server.type, 'stdio');
 assert.equal(server.command, 'node');
@@ -68,8 +70,8 @@ try {
   let mark = Date.now(); const lap = step => { const now = Date.now(); console.log(`timing ${step}: ${now - mark} ms`); mark = now; };
   await c.connect(new StdioClientTransport({ command: process.execPath, args, cwd: isolated, stderr: 'inherit' }));
   lap('connect');
-  assert.equal(c.getServerVersion().version, '0.3.1');
-  const { tools } = await c.listTools(); assert.equal(tools.length, 38);
+  assert.equal(c.getServerVersion().version, '0.3.3');
+  const { tools } = await c.listTools(); assert.equal(tools.length, 39);
   lap('listTools');
   assert.ok(tools.every(t => typeof t.title === 'string' && t.title.length));
   // A stale bundle would ship old trust-boundary hints even when server.mjs is fixed.
@@ -80,5 +82,5 @@ try {
   const probeMs = Date.now() - mark; lap('list_sessions');
   assert.ok(probeMs < 10000, `list_sessions took ${probeMs} ms under the MCP client env allowlist`);
   assert.ok(!sessions.isError, JSON.stringify(sessions)); assert.ok(Array.isArray(JSON.parse(sessions.content[0].text).sessions));
-  console.log('PASS: isolated plugin runs without node_modules; 38 MCP tools, manifests and native hash verified.');
+  console.log('PASS: isolated plugin runs without node_modules; 39 MCP tools, manifests and native hash verified.');
 } finally { await c.close(); }

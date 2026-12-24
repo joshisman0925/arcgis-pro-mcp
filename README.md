@@ -2,7 +2,7 @@
 
 使用自然語言，透過本機 MCP 讀取與操作已開啟的 ArcGIS Pro 地圖及場景。
 
-此為自訂整合專案，非 Esri 官方產品。Plugin 發行版本為 **0.3.2**；MCP Server 與 Pro Add-in 目前都為 **0.3.1**。本次只更新安裝／更新流程，Add-in 套件相同可跳過重裝。新增工具需要重新安裝新版 Add-in，再重新開啟 Pro。
+此為自訂整合專案，非 Esri 官方產品。Plugin 與 MCP Server 發行版本為 **0.3.3**，Pro Add-in 為 **0.3.2**。本版新增 `create_map`（新增空白地圖／場景），Add-in 也一併帶上 0.3.1 之後累積的修正（`get_layer_source` 坐標系資訊、Add-in 端輸出路徑檢查），需要重新安裝 Add-in 並重新開啟 Pro。
 
 **使用前請閱讀 [安全邊界](SECURITY.md)**：工具結果可能由 AI 客戶端送往模型服務；本機通道信任同一 Windows 帳號。查詢時只取必要欄位，修改與整體儲存須符合使用者授權。
 
@@ -28,7 +28,7 @@ AI 用戶端（Codex／其他支援本機 stdio MCP 的軟體）
 
 ### 其他 AI 用戶端（Release ZIP）
 
-前往 [v0.3.2 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.2)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 **Pro 3.3–3.8**。
+前往 [v0.3.3 Release](https://github.com/joshisman0925/arcgis-pro-mcp/releases/tag/v0.3.3)，下載 Windows ZIP 與 SHA256SUMS。已包含 MCP 執行依賴及編譯好的 Pro Add-in，使用者不需要 Git、npm install 或 .NET SDK。需要 Windows、Node.js 20+ 與已授權的 **Pro 3.3–3.8**。
 
 > **適用版本：ArcGIS Pro 3.3–3.8。** 3.3 為實測基準，3.4–3.8 為待驗證的相容候選。Pro 3.8 另有 Esri 在 Pro assistant 內建的官方 ArcGIS Pro MCP（beta），可與本專案並存；同一個 AI 用戶端只保留一個來源。3.9 以後安裝腳本會拒絕，待相容性評估。
 >
@@ -62,7 +62,7 @@ Plugin 更新與 Pro Add-in 更新需分別確認。安裝與更新共用 Plugin
 
 以上七項保留原有相容性。0.3.0 另外加入 31 個工具，涵蓋屬性查詢、資料來源、條件選取、縮放、單一／分級設色與還原、透明度、圖層新增／移除／分組／排序、地圖切換、柵格、相機與高程、版面匯出、五項白名單地理處理、屬性編輯、建立圖徵及儲存。
 
-**完整 38 個工具及操作限制見 [TOOLS.md](TOOLS.md)。** Pro 3.3 已通過真實讀取及可還原操作測試；資料編輯、儲存及版面匯出仍需獨立測試專案驗收。
+**完整 39 個工具及操作限制見 [TOOLS.md](TOOLS.md)。** Pro 3.3 已通過真實讀取及可還原操作測試；資料編輯、儲存及版面匯出仍需獨立測試專案驗收。
 
 所有地圖工具都明確指定 processId，圖層工具以 URI 定位，避免同名圖層混淆。修改不會自動儲存 Pro 專案。
 
@@ -122,13 +122,13 @@ Add-in 建置只會重新打包，不會更新已安裝的套件。若修改 C#�
 - 固定工具白名單，不提供任意 Python、C# 或 SQL 執行。
 - 資料回傳到 AI 用戶端後，可能送至其模型服務處理。
 - 用戶端取消仍在排隊、尚未送到 Pro 的要求時，該要求不會再送出；已送到 Pro 的修改不會因取消或逾時而自動復原。逾時後先查現況，再決定是否重試。
-- 只涵蓋已列出的 38 個工作工具，不是整個 Pro SDK 的所有方法。工具適用的圖層型別、資料來源、Pro 授權及編輯能力仍受 SDK 限制。
+- 只涵蓋已列出的 39 個工作工具，不是整個 Pro SDK 的所有方法。工具適用的圖層型別、資料來源、Pro 授權及編輯能力仍受 SDK 限制。
 
 ## 專案結構
 
 ```text
 server.mjs              官方 SDK 工具註冊與 stdio 入口
-tools.mjs               38 個工具定義、schema 與跨參數驗證
+tools.mjs               39 個工具定義、schema 與跨參數驗證
 bridge.mjs              Named Pipe、排隊、連線重試與逾時
 addin/                  C# Add-in、資料／圖層／視圖／GP 操作與 DAML
 build.ps1               編譯並產生 .esriAddinX
