@@ -41,6 +41,7 @@ export const definitions = [
   ['move_layer', 'Move layer', 'Move into a group or the map root at a zero-based sibling index.', { ...layer, groupUri: text.optional(), index: z.number().int().min(0).max(10000) }, false, false, true],
   ['list_maps', 'List project maps', 'Read map names, URIs and map types from the current project.', base, true, false, true],
   ['activate_map', 'Activate map', 'Activate an existing map pane or open the map in a new pane.', { ...base, mapUri: text }, false, false, true],
+  ['create_map', 'Create map', 'Create a new empty 2D map or 3D scene in the current project and open it in a new pane (Add-in 0.3.2+). Refuses a name already used by a project map. Does not save the project.', { ...base, name, mapType: z.enum(['map', 'local_scene', 'global_scene']).default('map'), wkid: z.number().int().positive().max(999999).optional().describe('Spatial reference WKID, e.g. 3826 TWD97 TM2; omitted keeps the Pro default. Not allowed for global_scene.'), basemap: z.enum(['none', 'project_default']).default('none').describe('none adds no basemap; project_default uses the project/portal default basemap') }, false, false, false],
   ['get_raster_info', 'Read raster information', 'Read raster source, extent, cell size, spatial reference, pixel type, band count and NoData.', layer, true, false, true],
   ['get_camera', 'Read view camera', 'Read camera coordinates, spatial reference, heading, pitch, roll and scale.', base, true, false, true],
   ['set_camera', 'Set view camera', 'Change supplied camera properties in current camera spatial reference; omitted values remain unchanged.', { ...base, x: z.number().finite().optional(), y: z.number().finite().optional(), z: z.number().finite().optional(), heading: z.number().min(-360).max(360).optional(), pitch: z.number().min(-90).max(90).optional(), roll: z.number().min(-180).max(180).optional(), scale: z.number().positive().optional() }, false, false, true],
@@ -73,6 +74,8 @@ export function outputPathProblem(outputPath) {
 
 export const toolNames = definitions.map(([name]) => name);
 export const legacyActions = new Set(['ping', 'get_map', 'get_fields', 'get_selection', 'set_visibility', 'rename_layer']);
+// Tools added after 0.3.0 name the first Add-in version that supports them in the upgrade message.
+export const minimumAddin = { create_map: '0.3.2' };
 
 export function inputSchema(name, shape) {
   return z.strictObject(shape).superRefine((args, ctx) => {
@@ -80,6 +83,7 @@ export function inputSchema(name, shape) {
     if (name === 'select_features' && !args.filters.length && !args.objectIds?.length) fail('Provide filters or Object IDs');
     if (name === 'zoom_to' && args.target !== 'full' && !args.layerUri) fail('This zoom target requires layerUri');
     if (name === 'set_camera' && Object.keys(args).length === 1) fail('Provide at least one camera property');
+    if (name === 'create_map' && args.mapType === 'global_scene' && args.wkid !== undefined) fail('A global scene uses WGS84 or Web Mercator; omit wkid');
     if (['export_map', 'export_layout', 'run_geoprocessing'].includes(name)) { const problem = outputPathProblem(args.outputPath); if (problem) fail(problem); }
     if (['export_map', 'export_layout'].includes(name) && !args.outputPath.toLowerCase().endsWith('.' + args.format)) fail('Output extension must match format');
     if (name === 'create_feature') {

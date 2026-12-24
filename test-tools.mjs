@@ -21,7 +21,7 @@ const examples = {
   set_graduated_renderer: { ...layer, field: 'Length' }, restore_renderer: { ...layer, token: 'snapshot-test' },
   set_transparency: { ...layer, transparency: 35 }, add_layer: { source: 'D:/data/example.tif' },
   remove_layer: { ...layer, confirm: true }, create_group: { name: '群組' }, move_layer: { ...layer, index: 0 },
-  list_maps: {}, activate_map: { mapUri: 'map-test' }, get_raster_info: layer, get_camera: {},
+  list_maps: {}, activate_map: { mapUri: 'map-test' }, create_map: { name: '陰影圖', wkid: 3826 }, get_raster_info: layer, get_camera: {},
   set_camera: { heading: 45, pitch: -30 }, set_layer_elevation: { ...layer, mode: 'on_ground' },
   set_vertical_exaggeration: { surfaceUri: 'ground-test', factor: 2 }, list_layouts: {},
   export_map: { outputPath: 'D:/exports/test.png', format: 'png' },
@@ -53,7 +53,7 @@ for (const mode of ['legacy', 'auto']) {
   const client = await connect(mode);
   try {
     const listed = await client.listTools();
-    assert.equal(listed.tools.length, 38);
+    assert.equal(listed.tools.length, 39);
     assert.ok(listed.tools.every(t => t.title && t.inputSchema.additionalProperties === false));
     for (const [name, , , , readOnly, destructive] of definitions) {
       const discovered = listed.tools.find(t => t.name === name);
@@ -71,6 +71,7 @@ for (const mode of ['legacy', 'auto']) {
         if (name === 'select_features') { assert.equal(result.request.mode, 'new'); assert.equal(result.request.objectIds[0], '9007199254740993'); }
         if (name === 'query_features') assert.equal(result.request.filters[0].value, "O'Brien");
         if (name === 'create_feature') assert.deepEqual(result.request.values, {});
+        if (name === 'create_map') { assert.equal(result.request.mapType, 'map'); assert.equal(result.request.basemap, 'none'); }
       }
     }
     const invalid = [
@@ -98,6 +99,7 @@ for (const mode of ['legacy', 'auto']) {
       ['update_attributes', { ...layer, objectIds: ['1'], values: {}, confirm: true }],
       ['create_feature', { ...layer, geometryJson: 'invalid', confirm: true }],
       ['create_feature', { ...layer, geometryJson: '{"x":1,"y":2}', confirm: true }],
+      ['create_map', { name: '  ' }], ['create_map', { name: 'x', mapType: 'global_scene', wkid: 3826 }], ['create_map', { name: 'x', basemap: 'satellite' }],
       ['save_edits', {}], ['save_project', { confirmEntireProject: false }],
     ];
     const before = await call(client, 'get_project_state', {});
@@ -117,6 +119,8 @@ try {
   await call(old, 'get_map', {});
   const blocked = await old.callTool({ name: 'query_features', arguments: { processId: 99, layerUri } });
   assert.equal(blocked.isError, true); assert.match(blocked.content[0].text, /Add-in 0.3.0/);
+  const newer = await old.callTool({ name: 'create_map', arguments: { processId: 99, name: '新地圖' } });
+  assert.equal(newer.isError, true); assert.match(newer.content[0].text, /Add-in 0.3.2/);
 } finally { await old.close(); }
 // Session probe errors must be actionable without starting a real PowerShell process.
 const timedOut = Object.assign(new Error('Command failed: powershell.exe ...'), { killed: true, signal: 'SIGTERM' });

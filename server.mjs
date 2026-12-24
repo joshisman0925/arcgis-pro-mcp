@@ -1,6 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { definitions, inputSchema, legacyActions } from './tools.mjs';
+import { definitions, inputSchema, legacyActions, minimumAddin } from './tools.mjs';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
@@ -37,7 +37,7 @@ export async function listSessions({ exec = run } = {}) {
 
 // Fixed, strict schemas define discovery and validation in one place.
 export function createServer({ invoke = bridge, sessions = listSessions } = {}) {
-  const server = new McpServer({ name: 'arcgis-pro-local', version: '0.3.1' });
+  const server = new McpServer({ name: 'arcgis-pro-local', version: '0.3.3' });
   for (const [name, title, description, shape, readOnlyHint, destructiveHint, idempotentHint] of definitions) {
     server.registerTool(name, {
       title, description,
@@ -55,7 +55,7 @@ export function createServer({ invoke = bridge, sessions = listSessions } = {}) 
         const signal = ctx?.mcpReq?.signal;
         if (name !== 'list_sessions' && !legacyActions.has(name)) {
           const status = await invoke(pid, { action: 'ping' }, { signal });
-          if (!status.actions?.includes(name)) throw new Error('This tool requires Pro Add-in 0.3.0 or newer. Install the new .esriAddinX and reopen Pro after saving your work.');
+          if (!status.actions?.includes(name)) throw new Error(`This tool requires Pro Add-in ${minimumAddin[name] ?? '0.3.0'} or newer. Install the new .esriAddinX and reopen Pro after saving your work.`);
         }
         const value = name === 'list_sessions' ? await sessions() : await invoke(pid, { action: name, ...parameters }, { signal });
         return { content: [{ type: 'text', text: JSON.stringify(value) }] };

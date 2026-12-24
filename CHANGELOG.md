@@ -2,6 +2,11 @@
 
 ## Unreleased
 
+## 0.3.3（2026-12-24）
+
+- 版本：Plugin 與 MCP Server 0.3.3、Pro Add-in 0.3.2。Add-in 0.3.2 同時帶上本節以下標註「需下一版 Add-in」的修正（get_layer_source 坐標系、Add-in 端 outputPath 檢查）。
+- 修正 build-plugin 把 native/checksums.json 的 Add-in 版本寫死為 0.3.1：改由 addin/Config.daml 讀取，否則 install-addin.ps1 會因 DAML 與 checksums 版本不符拒絕安裝新 Add-in；test-plugin 新增兩者一致的檢查。
+- 新增工具 `create_map`：在目前專案新增空白 2D 地圖、local scene 或 global scene，可指定 WKID 與是否加預設底圖，同名地圖會拒絕，建立後開新視窗並等到成為作用中地圖；不儲存專案。Add-in 升為 0.3.2（`activate_map` 與 `create_map` 共用開窗等待邏輯）；舊 Add-in 呼叫時，Server 的升級提示改為列出該工具需要的 Add-in 版本。工具總數 38 → 39。
 - 修補開發相依弱點：vite 8.3.4 → 8.3.8（GHSA-p4f5-76q4-ffq7，Critical，經 @modelcontextprotocol/inspector 傳遞的 devDependency），只影響 package-lock.json，不影響 Plugin bundle。刻意選 8.3.8（2026-11-11 發布、已含修補），不跟到 2026-12-15 才發布的 8.4.4。
 - 新增 Plugin skill `map-export`：地圖／版面匯出 PNG、PDF 的準備與結果驗證流程（export_map 與 export_layout 的選擇、DPI 與像素大小建議、與使用者約定新檔路徑且不刪改既有檔、匯出前記錄相機／可見度／透明度／符號還原 token 並於匯出後還原、核對回傳路徑／格式／DPI／bytes、未實際檢視就不宣稱內容正確、匯出不儲存專案），含 5 個以拋棄式 review fixture 為準的驗證案例。test-plugin 要求 bundle 內含此 skill。
 - 修正取消語意：用戶端取消仍在排隊（例如排在地理處理之後）的工具呼叫時，bridge 不再於前一個呼叫結束後把它送到 Pro；連線重試與連線建立瞬間也會檢查取消。已送出的呼叫仍等 Pro 回應，不誤報為已取消。新增 test-bridge.mjs（假 pipe、不需 Pro）驗證預先取消不連線、排隊中取消不送出且佇列繼續運作、送出後取消仍取得結果，以及 legacy／auto 兩種協定經 MCP 取消的端到端行為；README、SECURITY.md 與 arcgis-pro skill 同步說明。

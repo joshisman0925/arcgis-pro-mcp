@@ -1,6 +1,6 @@
 # 工具使用指南（0.3.x）
 
-共 38 個 MCP 工具，對應 Pro Add-in 37 個操作（`list_sessions` 由 Node.js 處理）。38 工具自 0.3.0 起提供，需要 Add-in 0.3.0 以上（目前 0.3.1）；若仍載入舊版，Server 會回傳升級提示。
+共 39 個 MCP 工具，對應 Pro Add-in 38 個操作（`list_sessions` 由 Node.js 處理）。其中 38 個自 0.3.0 起提供，需要 Add-in 0.3.0 以上；`create_map` 需要 Add-in 0.3.2 以上。若仍載入舊版，Server 會回傳需要的 Add-in 版本。
 
 ## 功能分類
 
@@ -13,7 +13,7 @@
 | 符號 | `get_renderer`, `set_simple_renderer`, `set_graduated_renderer`, `restore_renderer` |
 | 顯示與名稱 | `set_visibility`, `rename_layer`, `set_transparency` |
 | 圖層組織 | `add_layer`, `remove_layer`, `create_group`, `move_layer` |
-| 地圖 | `list_maps`, `activate_map` |
+| 地圖 | `list_maps`, `activate_map`, `create_map` |
 | 3D 高程 | `set_layer_elevation`, `set_vertical_exaggeration` |
 | 版面與匯出 | `list_layouts`, `export_map`, `export_layout` |
 | 地理處理 | `list_geoprocessing_tools`, `run_geoprocessing` |
@@ -30,6 +30,19 @@
 4. 查詢前用 `get_fields` 確認實際欄位。
 
 除了 `list_sessions`，每個工具都需要 processId。針對目前地圖的操作以執行當下的作用中地圖為準；`activate_map` 可先切換目標地圖。
+
+## 新增地圖
+
+`create_map` 在目前專案新增一張空白地圖並開在新視窗，完成後它就是作用中地圖，可接著 `add_layer`。
+
+```json
+{ "processId": 123, "name": "陰影圖_1m", "mapType": "map", "wkid": 3826, "basemap": "none" }
+```
+
+- `mapType`：`map`（2D，預設）、`local_scene`、`global_scene`。
+- `wkid`：選填，例如 3826（TWD97 TM2 121°）；省略時沿用 Pro 預設。`global_scene` 不接受 wkid。
+- `basemap`：`none`（預設，不加底圖、不需要 Portal 連線）或 `project_default`（專案或 Portal 的預設底圖）。
+- 專案裡已有同名地圖（不分大小寫）會拒絕。新增後不會儲存專案；要保留請另外 `save_project`。
 
 ## 查詢與選取
 
