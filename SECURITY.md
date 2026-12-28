@@ -27,6 +27,12 @@ Add-in（`addin/OutputPath.cs`，0.3.2 起）在 Win32 正規化前重複同一�
 
 限制：Add-in 0.3.1 以前沒有上述 Add-in 端檢查，請更新至 0.3.2 以上並重新開啟 Pro。父資料夾內的 junction／符號連結仍會被跟隨；`subst` 建立的虛擬磁碟視為本機。
 
+## 圖層來源
+
+`add_layer` 的 `source` 只接受磁碟代號開頭的絕對路徑，或不含帳號密碼的 `https://` 服務網址。UNC（`\\server\share`、`//server/share`）、`\\?\` 裝置前綴與 `file:` 網址會在送進 Pro 前被 MCP Server 拒絕：Windows 開啟 UNC 路徑時會自動向該主機登入，若來源是圖層名稱、屬性等不受信任文字夾帶的位址，可能洩漏使用者的登入驗證資料。需要網路資料時，由使用者在 Pro 直接加入，或使用自己已連線的磁碟代號（例如 `Z:`）。
+
+限制：Add-in 端的同一組規則（`addin/SourcePath.cs`）需下一版 Add-in 才生效；0.3.2 仍會接受同帳號程式直接經 Named Pipe 傳入的 UNC 路徑。`https://` 主機沒有白名單，網址查詢字串（例如 `token=`）也不檢查。圖層檔（.lyrx 等）內部引用的來源不在檢查範圍，只加入可信任的檔案。
+
 ## 開發與合併
 
 變更透過 PR 合併至 `main`，須通過中央 `ci-standards` 的 CI／安全 Gate，以及本專案的測試。中央流程以 `singi0771/ci-standards@v2` 更新，屬於受信任的供應鏈來源。掃描通過不等於沒有漏洞。

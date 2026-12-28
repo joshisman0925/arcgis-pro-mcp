@@ -20,6 +20,17 @@ if (OutputPath.DriveProblem(DriveType.Network) is null) { failures++; Console.Er
 if (OutputPath.DriveProblem(DriveType.NoRootDirectory) is null) { failures++; Console.Error.WriteLine("FAIL missing drive allowed"); }
 foreach (var t in new[] { DriveType.Fixed, DriveType.Removable, DriveType.Ram })
     if (OutputPath.DriveProblem(t) is { } why) { failures++; Console.Error.WriteLine($"FAIL {t} rejected: {why}"); }
-var total = allowed.Length + rejected.Length + 6;
-Console.WriteLine(failures == 0 ? $"OutputPath tests: {total} passed" : $"OutputPath tests: {failures}/{total} failed");
+// Same cases as test-tools.mjs layerSourceProblem.
+string[] sourceAllowed = [
+    "D:/data/a.tif", @"C:\GIS\專案\a.gdb\roads", "https://services.example.com/arcgis/rest/services/a/MapServer/0", "HTTPS://example.com/a?f=json"
+];
+string[] sourceRejected = [
+    "", "a.tif", "D:a.tif", @"\\server\share\a.tif", "//server/share/a.tif", @"\/server/share/a.tif", @"\\?\UNC\server\share\a.tif", @"\\.\C:\a.tif",
+    "file://server/share/a.tif", "file:////server/share/a.tif", "file:///D:/a.tif", @" \\server\share\a.tif", "http://example.com/a",
+    @"https:\\server\a", "https:///server/a", "ftp://example.com/a", "https://user:pw@example.com/a", "https://user@example.com/a"
+];
+foreach (var s in sourceAllowed) if (SourcePath.Problem(s) is { } why) { failures++; Console.Error.WriteLine($"FAIL source rejected: {s} -> {why}"); }
+foreach (var s in sourceRejected) if (SourcePath.Problem(s) is null) { failures++; Console.Error.WriteLine($"FAIL source allowed: {s}"); }
+var total = allowed.Length + rejected.Length + 6 + sourceAllowed.Length + sourceRejected.Length;
+Console.WriteLine(failures == 0 ? $"Path rule tests: {total} passed" : $"Path rule tests: {failures}/{total} failed");
 return failures == 0 ? 0 : 1;

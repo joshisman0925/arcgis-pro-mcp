@@ -45,8 +45,8 @@ internal static partial class ProTools
         }
         if (action == "add_layer") {
             var source = S(r, "source");
-            if (!Uri.TryCreate(source, UriKind.Absolute, out var uri) || (!uri.IsFile && (uri.Scheme != "https" || !string.IsNullOrEmpty(uri.UserInfo))))
-                throw new ArgumentException("Source must be an absolute local dataset path or HTTPS service URI without embedded credentials");
+            if (SourcePath.Problem(source) is { } problem) throw new ArgumentException(problem);
+            var uri = new Uri(source, UriKind.Absolute);
             var parent = Optional(r, "groupUri");
             ILayerContainerEdit container = parent == null ? View().Map : Group(parent);
             return LayerInfo(LayerFactory.Instance.CreateLayer(uri, container, -1, Optional(r, "name")));

@@ -191,3 +191,17 @@
 - 安全發現（本機環境，需使用者處理）：本機 npm 全域設定 registry 為 `http://registry.npmjs.org/`（明文），npm 每次提示需 TLS。lockfile 的 resolved 仍記錄 HTTPS、CI 走 HTTPS，但本機新解析套件的 metadata 與 integrity 經明文取得，可被中間人竄改。本次以 HTTPS 逐一核對本 PR 變動的 27 個套件 integrity，全數相符。未修改使用者設定（可能因公司 proxy 刻意設定）；建議確認後改為 https。
 - 版本：未變更版本、未發版（skill／文件／devDependency 變更）。
 - 背景程序：只執行一次性指令（npm ci／install／update／prune、npx npm@10、build:plugin、npm test、test:plugin、claude plugin validate），皆已自行結束；未啟動常駐程序或 server。系統中既有 node.exe 與 ArcGISPro.exe 非本次啟動，未動。
+
+## 2026-12-28（Claude 排程，原訂 12-25 週五補跑）— add_layer 拒絕 UNC 來源、MCP SDK 2.5.0、官方規範複查
+
+- 起點：main 與 origin 同步（0.3.3 已於 12-24 發行）；開啟中 PR 只有 Dependabot #33（server／client 2.5.0、inspector 2.19.0），最新 head 的 CI 被略過而 BLOCKED，且未重建 Plugin bundle。main 最近 Security Scan（12-21 排程）成功。未追蹤 docs/claude-schedule-handoff.md 保留不提交。專案無 AGENTS.md。本機 ArcGIS Pro 開著使用者的專案，本次未對 Pro 下任何工具呼叫。
+- 安全發現：`add_layer` 說明寫「local GIS dataset」，但 MCP 端完全沒檢查 source，Add-in 只看 `Uri.IsFile`。實測 .NET 對 `\\evil.example\share\x.tif`、`//…`、`file://…` 皆回 IsFile=True、IsUnc=True，因此會放行。圖層名稱或屬性夾帶的位址若被 AI 採用，Windows 開啟 UNC 時會自動向該主機登入，可能洩漏登入驗證資料。未實際對外連線重現。
+- 修正：tools.mjs `layerSourceProblem` 只接受磁碟代號絕對路徑或不含帳密的 https 網址，在送進 Pro（含 ping 預檢）前拒絕；新增 addin/SourcePath.cs 同規則。SECURITY.md、TOOLS.md、CHANGELOG 同步。行為變更：直接用 UNC 加圖層者需改在 Pro 加入或用已連線的磁碟代號。
+- 途中修正：SourcePath.cs 初版把 https 網址前綴字面編進 DLL，會被 check-package-privacy.ps1 的磁碟路徑規則誤判（下次打包才會爆）；改由 Uri 常數組成，以同一規則掃描新編譯的 DLL 為 0 筆。
+- 依賴：接手 #33。套件皆已過 7 天冷卻期（SDK 2.5.0 於 12-08、inspector 2.19.0 於 12-11 發布）。SDK 2.5.0 會把 @opentelemetry/api 打包進 bundle（遙測預設關閉、本專案未啟用），補授權檔與聲明；test-plugin 新增 bundle 套件授權檢查，以缺少該授權檔的副本執行確認會失敗。
+- 證據：Add-in 以本機 Pro 3.3 DLL 編譯 0 警告 0 錯誤；路徑規則測試 59 項通過；npm test 各項、test:plugin（39 工具）exit 0；npm audit 0 弱點。
+- 未執行：新 Add-in 規則未打包、未在真實 Pro 實測（bundle 內仍為已發行的 0.3.2 Add-in，雜湊不變）；VSCode F5 未操作（無人值守，以一次性指令執行）；data-explore／spatial-check／map-export 案例與 Pro 3.4–3.8 實跑仍待使用者環境。
+- 官方查核（2026-12-28）：三頁皆可開啟並讀到全文，資格不變；差異寫入 PUBLISHING.md。
+- 環境：12-18 回報的本機 npm registry 明文設定，現已是 https。
+- 版本：未變更版本、未發版。安全修正含行為變更（拒絕 UNC），是否以 0.3.4 發行並更新組織 Plugin 庫待使用者決定。
+- 背景程序：只執行一次性指令（npm ci／audit、build:plugin、各測試、dotnet build／run），皆已自行結束；未啟動常駐程序。系統中既有 node.exe 與 ArcGISPro.exe 非本次啟動，未動。

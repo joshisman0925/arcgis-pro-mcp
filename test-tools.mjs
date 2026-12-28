@@ -3,7 +3,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { Client } from '@modelcontextprotocol/client';
 import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
-import { toolNames, definitions, outputPathProblem } from './tools.mjs';
+import { toolNames, definitions, outputPathProblem, layerSourceProblem } from './tools.mjs';
 import { listSessions } from './server.mjs';
 import { lockfileProblems } from './scripts/check-lockfile.mjs';
 import { manifestProblems, testCaseProblems } from './scripts/check-submission.mjs';
@@ -100,6 +100,7 @@ for (const mode of ['legacy', 'auto']) {
       ['create_feature', { ...layer, geometryJson: 'invalid', confirm: true }],
       ['create_feature', { ...layer, geometryJson: '{"x":1,"y":2}', confirm: true }],
       ['create_map', { name: '  ' }], ['create_map', { name: 'x', mapType: 'global_scene', wkid: 3826 }], ['create_map', { name: 'x', basemap: 'satellite' }],
+      ['add_layer', { source: '\\\\server\\share\\x.tif' }], ['add_layer', { source: 'file://server/share/x.tif' }], ['add_layer', { source: 'https://user:pw@example.com/arcgis/rest' }],
       ['save_edits', {}], ['save_project', { confirmEntireProject: false }],
     ];
     const before = await call(client, 'get_project_state', {});
@@ -141,6 +142,12 @@ for (const ok of ['D:/exports/test.png', 'C:\\GIS\\專案\\out.gdb\\buffer_100m'
 for (const bad of ['//server/share/x.png', '\\\\server\\share\\x.png', '\\\\?\\C:\\x.png', 'x.png', 'D:x.png', 'D:/a.txt:s.png', 'D:/a/../b.png',
   'D:/a/./b.png', 'D:/a//b.png', 'D:/a/b.png.', 'D:/a /b.png', 'D:/con', 'D:/dir/aux.tif', 'D:/COM1.pdf', 'D:/lpt¹.png', 'D:/a|b.png', 'D:/a?.png', 'D:/a\u0001.png', 'D:/'])
   assert.notEqual(outputPathProblem(bad), null, bad);
+// Layer sources: UNC and file: forms make Windows sign in to another host; same cases as tests/OutputPathTests.
+for (const ok of ['D:/data/a.tif', 'C:\\GIS\\專案\\a.gdb\\roads', 'https://services.example.com/arcgis/rest/services/a/MapServer/0', 'HTTPS://example.com/a?f=json'])
+  assert.equal(layerSourceProblem(ok), null, ok);
+for (const bad of ['', 'a.tif', 'D:a.tif', '\\\\server\\share\\a.tif', '//server/share/a.tif', '\\/server/share/a.tif', '\\\\?\\UNC\\server\\share\\a.tif', '\\\\.\\C:\\a.tif',
+  'file://server/share/a.tif', 'file:////server/share/a.tif', 'file:///D:/a.tif', ' \\\\server\\share\\a.tif', 'http://example.com/a', 'https:\\\\server\\a', 'https:///server/a', 'ftp://example.com/a', 'https://user:pw@example.com/a', 'https://user@example.com/a'])
+  assert.notEqual(layerSourceProblem(bad), null, bad);
 // Lockfile: only HTTPS npm registry tarballs with sha512 integrity may be installed by npm ci.
 const sri = 'sha512-' + 'A'.repeat(86) + '==';
 const pkg = (resolved, integrity = sri) => ({ lockfileVersion: 3, packages: { '': { name: 'x' }, 'node_modules/a': { resolved, integrity }, 'node_modules/w': { link: true } } });

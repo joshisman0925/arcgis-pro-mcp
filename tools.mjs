@@ -35,7 +35,7 @@ export const definitions = [
   ['set_graduated_renderer', 'Set graduated colors', 'Classify a numeric field and apply a color ramp; returns a restore token.', { ...layer, field: name, classes: z.number().int().min(2).max(20).default(5), method: z.enum(['NaturalBreaks', 'EqualInterval', 'Quantile']).default('NaturalBreaks'), startColor: color.default('#FFFFCC'), endColor: color.default('#800026') }, false, false, false],
   ['restore_renderer', 'Restore feature symbology', 'Restore a token created for this exact project/map/layer in the same Pro session. Last 100 snapshots retained.', { ...layer, token: text }, false, false, true],
   ['set_transparency', 'Set layer transparency', 'Set transparency from 0 (opaque) to 100 (transparent), returning before/after.', { ...layer, transparency: z.number().min(0).max(100) }, false, false, true],
-  ['add_layer', 'Add layer', 'Add a local GIS dataset or HTTPS ArcGIS service to the active map.', { ...base, source: text, name: name.optional(), groupUri: text.optional() }, false, false, false],
+  ['add_layer', 'Add layer', 'Add a local GIS dataset or HTTPS ArcGIS service to the active map. Network share (UNC) paths are refused.', { ...base, source: text.describe('Absolute path starting with a drive letter, or an https:// service URL without credentials'), name: name.optional(), groupUri: text.optional() }, false, false, false],
   ['remove_layer', 'Remove layer from map', 'Remove a layer or group from map only; never deletes source data. Group removal also removes children from map.', { ...layer, confirm: z.literal(true) }, false, true, false],
   ['create_group', 'Create layer group', 'Create a group in the map or a parent group.', { ...base, name, parentGroupUri: text.optional() }, false, false, false],
   ['move_layer', 'Move layer', 'Move into a group or the map root at a zero-based sibling index.', { ...layer, groupUri: text.optional(), index: z.number().int().min(0).max(10000) }, false, false, true],
@@ -72,6 +72,15 @@ export function outputPathProblem(outputPath) {
   return null;
 }
 
+// Opening a UNC path makes Windows sign in to that host, so a source suggested by untrusted text
+// (layer names, attributes) could disclose the user's credentials. Refuse it before calling Pro.
+export function layerSourceProblem(source) {
+  if (/^[a-zA-Z]:[\\/]/.test(source)) return null;
+  const url = /^https:\/\/[^\\/]/i.test(source) && URL.canParse(source) ? new URL(source) : null;
+  if (url?.protocol !== 'https:') return 'Source must be an absolute path starting with a drive letter, or an https:// service URL. Network share (UNC), device and file: paths are refused; add such data in Pro or use a mapped drive letter';
+  return url.username || url.password ? 'Source URL must not contain embedded credentials' : null;
+}
+
 export const toolNames = definitions.map(([name]) => name);
 export const legacyActions = new Set(['ping', 'get_map', 'get_fields', 'get_selection', 'set_visibility', 'rename_layer']);
 // Tools added after 0.3.0 name the first Add-in version that supports them in the upgrade message.
@@ -86,6 +95,7 @@ export function inputSchema(name, shape) {
     if (name === 'create_map' && args.mapType === 'global_scene' && args.wkid !== undefined) fail('A global scene uses WGS84 or Web Mercator; omit wkid');
     if (['export_map', 'export_layout', 'run_geoprocessing'].includes(name)) { const problem = outputPathProblem(args.outputPath); if (problem) fail(problem); }
     if (['export_map', 'export_layout'].includes(name) && !args.outputPath.toLowerCase().endsWith('.' + args.format)) fail('Output extension must match format');
+    if (name === 'add_layer') { const problem = layerSourceProblem(args.source); if (problem) fail(problem); }
     if (name === 'create_feature') {
       try {
         const geometry = JSON.parse(args.geometryJson);

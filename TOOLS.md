@@ -44,6 +44,16 @@
 - `basemap`：`none`（預設，不加底圖、不需要 Portal 連線）或 `project_default`（專案或 Portal 的預設底圖）。
 - 專案裡已有同名地圖（不分大小寫）會拒絕。新增後不會儲存專案；要保留請另外 `save_project`。
 
+## 新增圖層
+
+`add_layer` 的 `source` 可用磁碟代號開頭的絕對路徑（檔案、GDB 內的圖徵類別）或 `https://` ArcGIS 服務網址。
+
+```json
+{ "processId": 123, "source": "D:/data/example.gdb/roads", "name": "道路" }
+```
+
+UNC 路徑（`\\server\share\…`）、`file:` 網址與含帳號密碼的網址會被拒絕，原因見 [SECURITY.md](SECURITY.md)。網路資料請在 Pro 直接加入，或改用已連線的磁碟代號。
+
 ## 查詢與選取
 
 ```json

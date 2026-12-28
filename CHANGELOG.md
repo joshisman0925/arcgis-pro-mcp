@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- 安全：`add_layer` 拒絕 UNC（`\\server\share`）、裝置前綴與 `file:` 來源，只接受磁碟代號路徑或不含帳密的 `https://` 網址。先前說明寫「local」但沒有檢查，不受信任文字夾帶的 UNC 位址可能讓 Windows 自動向外部主機登入。**行為變更**：原本直接用 UNC 加圖層的使用者，請改在 Pro 加入或使用已連線的磁碟代號。MCP Server 端隨下一版 Plugin 生效；Add-in 端同規則（`addin/SourcePath.cs`）需下一版 Add-in。
+- 依賴：@modelcontextprotocol/server、client 2.4.0 → 2.5.0，inspector 2.17.0 → 2.19.0（取代 Dependabot PR #33），並重建 Plugin bundle。SDK 2.5.0 會一併打包 @opentelemetry/api（遙測預設關閉，本專案未啟用），已補授權檔與 THIRD-PARTY-NOTICES；test-plugin 新增檢查：bundle 內每個 npm 套件都要有授權檔。
+
 ## 0.3.3（2026-12-24）
 
 - 版本：Plugin 與 MCP Server 0.3.3、Pro Add-in 0.3.2。Add-in 0.3.2 同時帶上本節以下標註「需下一版 Add-in」的修正（get_layer_source 坐標系、Add-in 端 outputPath 檢查）。
