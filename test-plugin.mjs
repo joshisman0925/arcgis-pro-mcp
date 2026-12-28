@@ -43,6 +43,17 @@ for (const skill of await readdir(path.join(isolated, 'skills'))) {
   assert.ok(description.length >= 40 && description.length <= 1024, `skills/${skill} description length ${description.length}`);
 }
 for (const f of ['skills/setup/SKILL.md', 'skills/spatial-check/SKILL.md', 'skills/data-explore/SKILL.md', 'skills/map-export/SKILL.md', 'scripts/install-addin.ps1', 'INSTALL-PROMPT.md', 'UPDATE-PROMPT.md', 'LICENSE', 'PRIVACY.md', 'SECURITY.md']) await access(path.join(isolated, f));
+// A dependency upgrade can pull new packages into the bundle; each one must ship its license.
+const bundled = new Set([...(await readFile(path.join(isolated, 'server/server.bundle.mjs'), 'utf8')).matchAll(/^\/\/ node_modules\/((?:@[^/\s]+\/)?[^/\s]+)\//gm)].map(m => m[1]));
+const licenseFiles = { '@modelcontextprotocol/core': 'mcp-core', '@modelcontextprotocol/server': 'mcp-server', zod: 'zod', '@opentelemetry/api': 'opentelemetry-api' };
+const notices = await readFile(path.join(isolated, 'THIRD-PARTY-NOTICES.md'), 'utf8');
+assert.ok(bundled.size > 0, 'No bundled package markers found');
+for (const name of bundled) {
+  const file = licenseFiles[name] && `licenses/${licenseFiles[name]}-LICENSE.txt`;
+  assert.ok(file, `Bundled package ${name} has no license entry; add it to build-plugin.mjs and here`);
+  await access(path.join(isolated, file));
+  assert.ok(notices.includes(file), `THIRD-PARTY-NOTICES.md does not mention ${file}`);
+}
 if (!process.env.PLUGIN_TEST_ROOT) {
   // Policy documents users read in the plugin must match the reviewed repository copies.
   for (const f of ['LICENSE', 'PRIVACY.md', 'SECURITY.md', 'TOOLS.md', 'COMPATIBILITY.md', 'INSTALL-PROMPT.md', 'UPDATE-PROMPT.md']) {

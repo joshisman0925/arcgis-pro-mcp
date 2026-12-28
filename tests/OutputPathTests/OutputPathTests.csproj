@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Compiles only addin/OutputPath.cs (no ArcGIS references) so CI can test the Add-in path rules without ArcGIS Pro. -->
+  <!-- Compiles only addin/OutputPath.cs and addin/SourcePath.cs (no ArcGIS references) so CI can test the Add-in path rules without ArcGIS Pro. -->
   <PropertyGroup>
     <OutputType>Exe</OutputType>
     <TargetFramework>net8.0</TargetFramework>
@@ -9,5 +9,6 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../../addin/OutputPath.cs" Link="OutputPath.cs" />
+    <Compile Include="../../addin/SourcePath.cs" Link="SourcePath.cs" />
   </ItemGroup>
 </Project>
