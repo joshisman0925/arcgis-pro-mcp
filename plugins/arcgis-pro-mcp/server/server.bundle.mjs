@@ -5,7 +5,7 @@ var __export = (target, all) => {
     __defProp(target, name2, { get: all[name2], enumerable: true });
 };
 
-// node_modules/@modelcontextprotocol/server/dist/chunk-vYduTEsO.mjs
+// node_modules/@modelcontextprotocol/server/dist/chunk-DW13PfO2.mjs
 var __create = Object.create;
 var __defProp2 = Object.defineProperty;
 var __getOwnPropDesc = Object.getOwnPropertyDescriptor;
@@ -32,7 +32,7 @@ var __toESM = (mod, isNodeMode, target) => (target = mod != null ? __create(__ge
   enumerable: true
 }) : target, mod));
 
-// node_modules/@modelcontextprotocol/server/dist/dialects-CDpMbily.mjs
+// node_modules/@modelcontextprotocol/server/dist/dialects-DUu5i6nd.mjs
 var DRAFT_2020_12_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2020-12/schema", "http://json-schema.org/draft/2020-12/schema"]);
 var DRAFT_2019_09_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft/2019-09/schema", "http://json-schema.org/draft/2019-09/schema"]);
 var DRAFT_07_URIS = /* @__PURE__ */ new Set(["https://json-schema.org/draft-07/schema", "http://json-schema.org/draft-07/schema"]);
@@ -2268,6 +2268,10 @@ var $ZodNull = /* @__PURE__ */ $constructor("$ZodNull", (inst, def) => {
     return payload;
   };
 });
+var $ZodAny = /* @__PURE__ */ $constructor("$ZodAny", (inst, def) => {
+  $ZodType.init(inst, def);
+  inst._zod.parse = (payload) => payload;
+});
 var $ZodUnknown = /* @__PURE__ */ $constructor("$ZodUnknown", (inst, def) => {
   $ZodType.init(inst, def);
   inst._zod.parse = (payload) => payload;
@@ -4143,6 +4147,12 @@ function _null2(Class2, params) {
   return new Class2({
     type: "null",
     ...normalizeParams(params)
+  });
+}
+// @__NO_SIDE_EFFECTS__
+function _any(Class2) {
+  return new Class2({
+    type: "any"
   });
 }
 // @__NO_SIDE_EFFECTS__
@@ -6217,6 +6227,14 @@ var ZodNull = /* @__PURE__ */ $constructor("ZodNull", (inst, def) => {
 function _null3(params) {
   return _null2(ZodNull, params);
 }
+var ZodAny = /* @__PURE__ */ $constructor("ZodAny", (inst, def) => {
+  $ZodAny.init(inst, def);
+  ZodType.init(inst, def);
+  inst._zod.processJSONSchema = (ctx, json, params) => anyProcessor(inst, ctx, json, params);
+});
+function any() {
+  return _any(ZodAny);
+}
 var ZodUnknown = /* @__PURE__ */ $constructor("ZodUnknown", (inst, def) => {
   $ZodUnknown.init(inst, def);
   ZodType.init(inst, def);
@@ -6682,7 +6700,7 @@ function duration2(params) {
   return _isoDuration(ZodISODuration, params);
 }
 
-// node_modules/@modelcontextprotocol/core/dist/schemas-DscsoNZN.mjs
+// node_modules/@modelcontextprotocol/server/node_modules/@modelcontextprotocol/core/dist/schemas-BYQFHtSy.mjs
 var LATEST_PROTOCOL_VERSION = "2025-11-25";
 var SUPPORTED_PROTOCOL_VERSIONS = [
   LATEST_PROTOCOL_VERSION,
@@ -6702,14 +6720,61 @@ var TRACEPARENT_META_KEY = "traceparent";
 var TRACESTATE_META_KEY = "tracestate";
 var BAGGAGE_META_KEY = "baggage";
 var JSONRPC_VERSION = "2.0";
+var MAX_ISSUES = 10;
+function limitIssues(schema) {
+  let count = 0;
+  let limited;
+  function build2() {
+    const def = schema._zod.def;
+    const item = def.type === "array" ? def.element : def.valueType;
+    const counted = clone(item);
+    counted._zod.run = (payload, ctx) => {
+      if (count >= MAX_ISSUES) return payload;
+      const result = item._zod.run(payload, ctx);
+      count += result.issues.length;
+      return result;
+    };
+    return clone(schema, {
+      ...def,
+      [def.type === "array" ? "element" : "valueType"]: counted
+    });
+  }
+  schema._zod.run = (payload, ctx) => {
+    const outer = count;
+    count = 0;
+    try {
+      const result = (limited ??= build2())._zod.run(payload, ctx);
+      if (count >= MAX_ISSUES) {
+        if (result.issues.length === 0) result.issues.push({
+          code: "custom",
+          input: payload.value
+        });
+        for (const issue2 of result.issues) Object.assign(issue2, { continue: false });
+      }
+      return result;
+    } finally {
+      count = outer;
+    }
+  };
+  return schema;
+}
+function arrayOf(item) {
+  return limitIssues(array(item));
+}
+function recordOf(value) {
+  return limitIssues(record(string2(), value));
+}
+var JSONNumberSchema = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
 var JSONValueSchema = lazy(() => union([
   string2(),
-  number2(),
+  JSONNumberSchema,
   boolean2(),
   _null3(),
   record(string2(), JSONValueSchema),
   array(JSONValueSchema)
-]));
+]).check((ctx) => {
+  for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+}));
 var JSONObjectSchema = record(string2(), JSONValueSchema);
 var JSONArraySchema = array(JSONValueSchema);
 var ProgressTokenSchema = union([string2(), number2().int()]);
@@ -6778,10 +6843,10 @@ var CancelledNotificationSchema = NotificationSchema.extend({
 var IconSchema = object({
   src: string2(),
   mimeType: string2().optional(),
-  sizes: array(string2()).optional(),
+  sizes: arrayOf(string2()).optional(),
   theme: _enum(["light", "dark"]).optional()
 });
-var IconsSchema = object({ icons: array(IconSchema).optional() });
+var IconsSchema = object({ icons: arrayOf(IconSchema).optional() });
 var BaseMetadataSchema = object({
   name: string2(),
   title: string2().optional()
@@ -6793,14 +6858,14 @@ var ImplementationSchema = BaseMetadataSchema.extend({
   websiteUrl: string2().optional(),
   description: string2().optional()
 });
-var FormElicitationCapabilitySchema = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema);
+var FormElicitationCapabilitySchema = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
 var ElicitationCapabilitySchema = preprocess((value) => {
   if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
   return value;
 }, intersection(object({
   form: FormElicitationCapabilitySchema.optional(),
   url: JSONObjectSchema.optional()
-}), JSONObjectSchema.optional()));
+}), JSONObjectSchema.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
 var ClientTasksCapabilitySchema = looseObject({
   list: JSONObjectSchema.optional(),
   cancel: JSONObjectSchema.optional(),
@@ -6815,7 +6880,7 @@ var ServerTasksCapabilitySchema = looseObject({
   requests: looseObject({ tools: looseObject({ call: JSONObjectSchema.optional() }).optional() }).optional()
 });
 var ClientCapabilitiesSchema = object({
-  experimental: record(string2(), JSONObjectSchema).optional(),
+  experimental: recordOf(JSONObjectSchema).optional(),
   sampling: object({
     context: JSONObjectSchema.optional(),
     tools: JSONObjectSchema.optional()
@@ -6823,7 +6888,7 @@ var ClientCapabilitiesSchema = object({
   elicitation: ElicitationCapabilitySchema.optional(),
   roots: object({ listChanged: boolean2().optional() }).optional(),
   tasks: ClientTasksCapabilitySchema.optional(),
-  extensions: record(string2(), JSONObjectSchema).optional()
+  extensions: recordOf(JSONObjectSchema).optional()
 });
 var InitializeRequestParamsSchema = BaseRequestParamsSchema.extend({
   protocolVersion: string2(),
@@ -6835,7 +6900,7 @@ var InitializeRequestSchema = RequestSchema.extend({
   params: InitializeRequestParamsSchema
 });
 var ServerCapabilitiesSchema = object({
-  experimental: record(string2(), JSONObjectSchema).optional(),
+  experimental: recordOf(JSONObjectSchema).optional(),
   logging: JSONObjectSchema.optional(),
   completions: JSONObjectSchema.optional(),
   prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -6845,7 +6910,7 @@ var ServerCapabilitiesSchema = object({
   }).optional(),
   tools: object({ listChanged: boolean2().optional() }).optional(),
   tasks: ServerTasksCapabilitySchema.optional(),
-  extensions: record(string2(), JSONObjectSchema).optional()
+  extensions: recordOf(JSONObjectSchema).optional()
 });
 var InitializeResultSchema = ResultSchema.extend({
   protocolVersion: string2(),
@@ -6862,7 +6927,7 @@ var DiscoverRequestSchema = RequestSchema.extend({
   params: BaseRequestParamsSchema.optional()
 });
 var DiscoverResultSchema = ResultSchema.extend({
-  supportedVersions: array(string2()),
+  supportedVersions: arrayOf(string2()),
   capabilities: ServerCapabilitiesSchema,
   instructions: string2().optional()
 });
@@ -6904,7 +6969,7 @@ var Base64Schema = string2().refine((val) => {
 var BlobResourceContentsSchema = ResourceContentsSchema.extend({ blob: Base64Schema });
 var RoleSchema = _enum(["user", "assistant"]);
 var AnnotationsSchema = object({
-  audience: array(RoleSchema).optional(),
+  audience: arrayOf(RoleSchema).optional(),
   priority: number2().min(0).max(1).optional(),
   lastModified: iso_exports.datetime({ offset: true }).optional()
 });
@@ -6928,16 +6993,16 @@ var ResourceTemplateSchema = object({
   _meta: optional(looseObject({}))
 });
 var ListResourcesRequestSchema = PaginatedRequestSchema.extend({ method: literal("resources/list") });
-var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: array(ResourceSchema) });
+var ListResourcesResultSchema = PaginatedResultSchema.extend({ resources: arrayOf(ResourceSchema) });
 var ListResourceTemplatesRequestSchema = PaginatedRequestSchema.extend({ method: literal("resources/templates/list") });
-var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: array(ResourceTemplateSchema) });
+var ListResourceTemplatesResultSchema = PaginatedResultSchema.extend({ resourceTemplates: arrayOf(ResourceTemplateSchema) });
 var ResourceRequestParamsSchema = BaseRequestParamsSchema.extend({ uri: string2() });
 var ReadResourceRequestParamsSchema = ResourceRequestParamsSchema;
 var ReadResourceRequestSchema = RequestSchema.extend({
   method: literal("resources/read"),
   params: ReadResourceRequestParamsSchema
 });
-var ReadResourceResultSchema = ResultSchema.extend({ contents: array(union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
+var ReadResourceResultSchema = ResultSchema.extend({ contents: arrayOf(union([TextResourceContentsSchema, BlobResourceContentsSchema])) });
 var ResourceListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/resources/list_changed"),
   params: NotificationsParamsSchema.optional()
@@ -6956,7 +7021,7 @@ var SubscriptionFilterSchema = object({
   toolsListChanged: boolean2().optional(),
   promptsListChanged: boolean2().optional(),
   resourcesListChanged: boolean2().optional(),
-  resourceSubscriptions: array(string2()).optional()
+  resourceSubscriptions: arrayOf(string2()).optional()
 });
 var SubscriptionsListenRequestParamsSchema = BaseRequestParamsSchema.extend({ notifications: SubscriptionFilterSchema });
 var SubscriptionsListenRequestSchema = RequestSchema.extend({
@@ -6984,14 +7049,14 @@ var PromptSchema = object({
   ...BaseMetadataSchema.shape,
   ...IconsSchema.shape,
   description: optional(string2()),
-  arguments: optional(array(PromptArgumentSchema)),
+  arguments: optional(arrayOf(PromptArgumentSchema)),
   _meta: optional(looseObject({}))
 });
 var ListPromptsRequestSchema = PaginatedRequestSchema.extend({ method: literal("prompts/list") });
-var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: array(PromptSchema) });
+var ListPromptsResultSchema = PaginatedResultSchema.extend({ prompts: arrayOf(PromptSchema) });
 var GetPromptRequestParamsSchema = BaseRequestParamsSchema.extend({
   name: string2(),
-  arguments: record(string2(), string2()).optional()
+  arguments: recordOf(string2()).optional()
 });
 var GetPromptRequestSchema = RequestSchema.extend({
   method: literal("prompts/get"),
@@ -7044,7 +7109,7 @@ var PromptMessageSchema = object({
 });
 var GetPromptResultSchema = ResultSchema.extend({
   description: string2().optional(),
-  messages: array(PromptMessageSchema)
+  messages: arrayOf(PromptMessageSchema)
 });
 var PromptListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/prompts/list_changed"),
@@ -7068,8 +7133,8 @@ var ToolSchema = object({
   description: string2().optional(),
   inputSchema: object({
     type: literal("object"),
-    properties: record(string2(), JSONValueSchema).optional(),
-    required: array(string2()).optional()
+    properties: recordOf(JSONValueSchema).optional(),
+    required: arrayOf(string2()).optional()
   }).catchall(unknown()),
   outputSchema: looseObject({ $schema: string2().optional() }).optional(),
   annotations: ToolAnnotationsSchema.optional(),
@@ -7077,9 +7142,9 @@ var ToolSchema = object({
   _meta: record(string2(), unknown()).optional()
 });
 var ListToolsRequestSchema = PaginatedRequestSchema.extend({ method: literal("tools/list") });
-var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: array(ToolSchema) });
+var ListToolsResultSchema = PaginatedResultSchema.extend({ tools: arrayOf(ToolSchema) });
 var CallToolResultSchema = ResultSchema.extend({
-  content: array(ContentBlockSchema).default([]),
+  content: arrayOf(ContentBlockSchema).default([]),
   structuredContent: unknown().optional(),
   isError: boolean2().optional()
 });
@@ -7126,7 +7191,7 @@ var LoggingMessageNotificationSchema = NotificationSchema.extend({
 });
 var ModelHintSchema = object({ name: string2().optional() });
 var ModelPreferencesSchema = object({
-  hints: array(ModelHintSchema).optional(),
+  hints: arrayOf(ModelHintSchema).optional(),
   costPriority: number2().min(0).max(1).optional(),
   speedPriority: number2().min(0).max(1).optional(),
   intelligencePriority: number2().min(0).max(1).optional()
@@ -7139,7 +7204,7 @@ var ToolChoiceSchema = object({ mode: _enum([
 var ToolResultContentSchema = object({
   type: literal("tool_result"),
   toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
-  content: array(ContentBlockSchema),
+  content: arrayOf(ContentBlockSchema),
   structuredContent: unknown().optional(),
   isError: boolean2().optional(),
   _meta: record(string2(), unknown()).optional()
@@ -7158,11 +7223,11 @@ var SamplingMessageContentBlockSchema = discriminatedUnion("type", [
 ]);
 var SamplingMessageSchema = object({
   role: RoleSchema,
-  content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)]),
+  content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)]),
   _meta: record(string2(), unknown()).optional()
 });
 var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
-  messages: array(SamplingMessageSchema),
+  messages: arrayOf(SamplingMessageSchema),
   modelPreferences: ModelPreferencesSchema.optional(),
   systemPrompt: string2().optional(),
   includeContext: _enum([
@@ -7172,9 +7237,9 @@ var CreateMessageRequestParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   ]).optional(),
   temperature: number2().optional(),
   maxTokens: number2().int(),
-  stopSequences: array(string2()).optional(),
+  stopSequences: arrayOf(string2()).optional(),
   metadata: JSONObjectSchema.optional(),
-  tools: array(ToolSchema).optional(),
+  tools: arrayOf(ToolSchema).optional(),
   toolChoice: ToolChoiceSchema.optional()
 });
 var CreateMessageRequestSchema = RequestSchema.extend({
@@ -7200,7 +7265,7 @@ var CreateMessageResultWithToolsSchema = ResultSchema.extend({
     "toolUse"
   ]).or(string2())),
   role: RoleSchema,
-  content: union([SamplingMessageContentBlockSchema, array(SamplingMessageContentBlockSchema)])
+  content: union([SamplingMessageContentBlockSchema, arrayOf(SamplingMessageContentBlockSchema)])
 });
 var BooleanSchemaSchema = object({
   type: literal("boolean"),
@@ -7234,14 +7299,14 @@ var UntitledSingleSelectEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  enum: array(string2()),
+  enum: arrayOf(string2()),
   default: string2().optional()
 });
 var TitledSingleSelectEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  oneOf: array(object({
+  oneOf: arrayOf(object({
     const: string2(),
     title: string2()
   })),
@@ -7251,8 +7316,8 @@ var LegacyTitledEnumSchemaSchema = object({
   type: literal("string"),
   title: string2().optional(),
   description: string2().optional(),
-  enum: array(string2()),
-  enumNames: array(string2()).optional(),
+  enum: arrayOf(string2()),
+  enumNames: arrayOf(string2()).optional(),
   default: string2().optional()
 });
 var SingleSelectEnumSchemaSchema = union([UntitledSingleSelectEnumSchemaSchema, TitledSingleSelectEnumSchemaSchema]);
@@ -7264,9 +7329,9 @@ var UntitledMultiSelectEnumSchemaSchema = object({
   maxItems: number2().optional(),
   items: object({
     type: literal("string"),
-    enum: array(string2())
+    enum: arrayOf(string2())
   }),
-  default: array(string2()).optional()
+  default: arrayOf(string2()).optional()
 });
 var TitledMultiSelectEnumSchemaSchema = object({
   type: literal("array"),
@@ -7274,11 +7339,11 @@ var TitledMultiSelectEnumSchemaSchema = object({
   description: string2().optional(),
   minItems: number2().optional(),
   maxItems: number2().optional(),
-  items: object({ anyOf: array(object({
+  items: object({ anyOf: arrayOf(object({
     const: string2(),
     title: string2()
   })) }),
-  default: array(string2()).optional()
+  default: arrayOf(string2()).optional()
 });
 var MultiSelectEnumSchemaSchema = union([UntitledMultiSelectEnumSchemaSchema, TitledMultiSelectEnumSchemaSchema]);
 var EnumSchemaSchema = union([
@@ -7297,8 +7362,8 @@ var ElicitRequestFormParamsSchema = TaskAugmentedRequestParamsSchema.extend({
   message: string2(),
   requestedSchema: object({
     type: literal("object"),
-    properties: record(string2(), PrimitiveSchemaDefinitionSchema),
-    required: array(string2()).optional()
+    properties: recordOf(PrimitiveSchemaDefinitionSchema),
+    required: arrayOf(string2()).optional()
   }).catchall(unknown())
 });
 var ElicitRequestURLParamsSchema = TaskAugmentedRequestParamsSchema.extend({
@@ -7323,11 +7388,11 @@ var ElicitResultSchema = ResultSchema.extend({
     "decline",
     "cancel"
   ]),
-  content: preprocess((val) => val === null ? void 0 : val, record(string2(), union([
+  content: preprocess((val) => val === null ? void 0 : val, recordOf(union([
     string2(),
     number2(),
     boolean2(),
-    array(string2())
+    arrayOf(string2())
   ])).optional())
 });
 var ResourceTemplateReferenceSchema = object({
@@ -7344,14 +7409,14 @@ var CompleteRequestParamsSchema = BaseRequestParamsSchema.extend({
     name: string2(),
     value: string2()
   }),
-  context: object({ arguments: record(string2(), string2()).optional() }).optional()
+  context: object({ arguments: recordOf(string2()).optional() }).optional()
 });
 var CompleteRequestSchema = RequestSchema.extend({
   method: literal("completion/complete"),
   params: CompleteRequestParamsSchema
 });
 var CompleteResultSchema = ResultSchema.extend({ completion: looseObject({
-  values: array(string2()).max(100),
+  values: limitIssues(array(string2()).max(100)),
   total: optional(number2().int()),
   hasMore: optional(boolean2())
 }) });
@@ -7364,7 +7429,7 @@ var ListRootsRequestSchema = RequestSchema.extend({
   method: literal("roots/list"),
   params: BaseRequestParamsSchema.optional()
 });
-var ListRootsResultSchema = ResultSchema.extend({ roots: array(RootSchema) });
+var ListRootsResultSchema = ResultSchema.extend({ roots: arrayOf(RootSchema) });
 var RootsListChangedNotificationSchema = NotificationSchema.extend({
   method: literal("notifications/roots/list_changed"),
   params: NotificationsParamsSchema.optional()
@@ -7406,7 +7471,7 @@ var GetTaskPayloadRequestSchema = RequestSchema.extend({
 });
 var GetTaskPayloadResultSchema = ResultSchema.loose();
 var ListTasksRequestSchema = PaginatedRequestSchema.extend({ method: literal("tasks/list") });
-var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: array(TaskSchema) });
+var ListTasksResultSchema = PaginatedResultSchema.extend({ tasks: arrayOf(TaskSchema) });
 var CancelTaskRequestSchema = RequestSchema.extend({
   method: literal("tasks/cancel"),
   params: BaseRequestParamsSchema.extend({ taskId: string2() })
@@ -8516,7 +8581,7 @@ var TraceAPI = class _TraceAPI {
 // node_modules/@opentelemetry/api/build/esm/trace-api.js
 var trace = TraceAPI.getInstance();
 
-// node_modules/@modelcontextprotocol/server/dist/src-DVkcFPAa.mjs
+// node_modules/@modelcontextprotocol/server/dist/src-Bhyim4Xz.mjs
 var BRANDS = /* @__PURE__ */ Symbol.for("mcp.sdk.errorBrands");
 function stampErrorBrands(instance, ctor) {
   const brands = /* @__PURE__ */ new Set();
@@ -8716,6 +8781,50 @@ function legacyProtocolVersions(versions) {
 function modernProtocolVersions(versions) {
   return versions.filter((version2) => isModernProtocolVersion(version2));
 }
+var MAX_ISSUES2 = 10;
+function limitIssues2(schema) {
+  let count = 0;
+  let limited;
+  function build$2() {
+    const def = schema._zod.def;
+    const item = def.type === "array" ? def.element : def.valueType;
+    const counted = clone(item);
+    counted._zod.run = (payload, ctx) => {
+      if (count >= MAX_ISSUES2) return payload;
+      const result = item._zod.run(payload, ctx);
+      count += result.issues.length;
+      return result;
+    };
+    return clone(schema, {
+      ...def,
+      [def.type === "array" ? "element" : "valueType"]: counted
+    });
+  }
+  schema._zod.run = (payload, ctx) => {
+    const outer = count;
+    count = 0;
+    try {
+      const result = (limited ??= build$2())._zod.run(payload, ctx);
+      if (count >= MAX_ISSUES2) {
+        if (result.issues.length === 0) result.issues.push({
+          code: "custom",
+          input: payload.value
+        });
+        for (const issue2 of result.issues) Object.assign(issue2, { continue: false });
+      }
+      return result;
+    } finally {
+      count = outer;
+    }
+  };
+  return schema;
+}
+function arrayOf2(item) {
+  return limitIssues2(array(item));
+}
+function recordOf2(value) {
+  return limitIssues2(record(string2(), value));
+}
 var TOOL_RESULT_FOREIGN_FAMILY_KEYS = [
   "task",
   "inputRequests",
@@ -8729,14 +8838,17 @@ function normalizeContentlessToolResult(value) {
   };
 }
 function build$1() {
+  const JSONNumberSchema2 = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
   const JSONValueSchema$1 = lazy(() => union([
     string2(),
-    number2(),
+    JSONNumberSchema2,
     boolean2(),
     _null3(),
     record(string2(), JSONValueSchema$1),
     array(JSONValueSchema$1)
-  ]));
+  ]).check((ctx) => {
+    for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+  }));
   const JSONObjectSchema$1 = record(string2(), JSONValueSchema$1);
   const ProgressTokenSchema$1 = union([string2(), number2().int()]);
   const CursorSchema$1 = string2();
@@ -8771,10 +8883,10 @@ function build$1() {
   const IconSchema$1 = object({
     src: string2(),
     mimeType: string2().optional(),
-    sizes: array(string2()).optional(),
+    sizes: arrayOf2(string2()).optional(),
     theme: _enum(["light", "dark"]).optional()
   });
-  const IconsSchema$1 = object({ icons: array(IconSchema$1).optional() });
+  const IconsSchema$1 = object({ icons: arrayOf2(IconSchema$1).optional() });
   const BaseMetadataSchema$1 = object({
     name: string2(),
     title: string2().optional()
@@ -8786,14 +8898,14 @@ function build$1() {
     websiteUrl: string2().optional(),
     description: string2().optional()
   });
-  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1);
+  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
   const ElicitationCapabilitySchema2 = preprocess((value) => {
     if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
     return value;
   }, intersection(object({
     form: FormElicitationCapabilitySchema2.optional(),
     url: JSONObjectSchema$1.optional()
-  }), JSONObjectSchema$1.optional()));
+  }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
   const ClientTasksCapabilitySchema$1 = looseObject({
     list: JSONObjectSchema$1.optional(),
     cancel: JSONObjectSchema$1.optional(),
@@ -8808,7 +8920,7 @@ function build$1() {
     requests: looseObject({ tools: looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
   });
   const ClientCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     sampling: object({
       context: JSONObjectSchema$1.optional(),
       tools: JSONObjectSchema$1.optional()
@@ -8816,7 +8928,7 @@ function build$1() {
     elicitation: ElicitationCapabilitySchema2.optional(),
     roots: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ClientTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const InitializeRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
     protocolVersion: string2(),
@@ -8828,7 +8940,7 @@ function build$1() {
     params: InitializeRequestParamsSchema$1
   });
   const ServerCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     logging: JSONObjectSchema$1.optional(),
     completions: JSONObjectSchema$1.optional(),
     prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -8838,7 +8950,7 @@ function build$1() {
     }).optional(),
     tools: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ServerTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const InitializeResultSchema$1 = ResultSchema$1.extend({
     protocolVersion: string2(),
@@ -8888,7 +9000,7 @@ function build$1() {
   const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema2 });
   const RoleSchema$1 = _enum(["user", "assistant"]);
   const AnnotationsSchema$1 = object({
-    audience: array(RoleSchema$1).optional(),
+    audience: arrayOf2(RoleSchema$1).optional(),
     priority: number2().min(0).max(1).optional(),
     lastModified: iso_exports.datetime({ offset: true }).optional()
   });
@@ -8912,16 +9024,16 @@ function build$1() {
     _meta: optional(looseObject({}))
   });
   const ListResourcesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("resources/list") });
-  const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: array(ResourceSchema$1) });
+  const ListResourcesResultSchema$1 = PaginatedResultSchema$1.extend({ resources: arrayOf2(ResourceSchema$1) });
   const ListResourceTemplatesRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("resources/templates/list") });
-  const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: array(ResourceTemplateSchema$1) });
+  const ListResourceTemplatesResultSchema$1 = PaginatedResultSchema$1.extend({ resourceTemplates: arrayOf2(ResourceTemplateSchema$1) });
   const ResourceRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({ uri: string2() });
   const ReadResourceRequestParamsSchema$1 = ResourceRequestParamsSchema$1;
   const ReadResourceRequestSchema$1 = RequestSchema$1.extend({
     method: literal("resources/read"),
     params: ReadResourceRequestParamsSchema$1
   });
-  const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
+  const ReadResourceResultSchema$1 = ResultSchema$1.extend({ contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1])) });
   const ResourceListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/resources/list_changed"),
     params: NotificationsParamsSchema$1.optional()
@@ -8950,14 +9062,14 @@ function build$1() {
     ...BaseMetadataSchema$1.shape,
     ...IconsSchema$1.shape,
     description: optional(string2()),
-    arguments: optional(array(PromptArgumentSchema$1)),
+    arguments: optional(arrayOf2(PromptArgumentSchema$1)),
     _meta: optional(looseObject({}))
   });
   const ListPromptsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("prompts/list") });
-  const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: array(PromptSchema$1) });
+  const ListPromptsResultSchema$1 = PaginatedResultSchema$1.extend({ prompts: arrayOf2(PromptSchema$1) });
   const GetPromptRequestParamsSchema$1 = BaseRequestParamsSchema$1.extend({
     name: string2(),
-    arguments: record(string2(), string2()).optional()
+    arguments: recordOf2(string2()).optional()
   });
   const GetPromptRequestSchema$1 = RequestSchema$1.extend({
     method: literal("prompts/get"),
@@ -9010,7 +9122,7 @@ function build$1() {
   });
   const GetPromptResultSchema$1 = ResultSchema$1.extend({
     description: string2().optional(),
-    messages: array(PromptMessageSchema$1)
+    messages: arrayOf2(PromptMessageSchema$1)
   });
   const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/prompts/list_changed"),
@@ -9034,22 +9146,22 @@ function build$1() {
     description: string2().optional(),
     inputSchema: object({
       type: literal("object"),
-      properties: record(string2(), JSONValueSchema$1).optional(),
-      required: array(string2()).optional()
+      properties: recordOf2(JSONValueSchema$1).optional(),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown()),
     outputSchema: object({
       type: literal("object"),
-      properties: record(string2(), JSONValueSchema$1).optional(),
-      required: array(string2()).optional()
+      properties: recordOf2(JSONValueSchema$1).optional(),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown()).optional(),
     annotations: ToolAnnotationsSchema$1.optional(),
     execution: ToolExecutionSchema$1.optional(),
     _meta: record(string2(), unknown()).optional()
   });
   const ListToolsRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("tools/list") });
-  const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: array(ToolSchema$1) });
+  const ListToolsResultSchema$1 = PaginatedResultSchema$1.extend({ tools: arrayOf2(ToolSchema$1) });
   const CallToolResultSchema$1 = ResultSchema$1.extend({
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: record(string2(), unknown()).optional(),
     isError: boolean2().optional()
   });
@@ -9091,7 +9203,7 @@ function build$1() {
   });
   const ModelHintSchema$1 = object({ name: string2().optional() });
   const ModelPreferencesSchema$1 = object({
-    hints: array(ModelHintSchema$1).optional(),
+    hints: arrayOf2(ModelHintSchema$1).optional(),
     costPriority: number2().min(0).max(1).optional(),
     speedPriority: number2().min(0).max(1).optional(),
     intelligencePriority: number2().min(0).max(1).optional()
@@ -9104,7 +9216,7 @@ function build$1() {
   const ToolResultContentSchema$1 = object({
     type: literal("tool_result"),
     toolUseId: string2().describe("The unique identifier for the corresponding tool call."),
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: object({}).loose().optional(),
     isError: boolean2().optional(),
     _meta: record(string2(), unknown()).optional()
@@ -9123,11 +9235,11 @@ function build$1() {
   ]);
   const SamplingMessageSchema$1 = object({
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)]),
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)]),
     _meta: record(string2(), unknown()).optional()
   });
   const CreateMessageRequestParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
-    messages: array(SamplingMessageSchema$1),
+    messages: arrayOf2(SamplingMessageSchema$1),
     modelPreferences: ModelPreferencesSchema$1.optional(),
     systemPrompt: string2().optional(),
     includeContext: _enum([
@@ -9137,9 +9249,9 @@ function build$1() {
     ]).optional(),
     temperature: number2().optional(),
     maxTokens: number2().int(),
-    stopSequences: array(string2()).optional(),
+    stopSequences: arrayOf2(string2()).optional(),
     metadata: JSONObjectSchema$1.optional(),
-    tools: array(ToolSchema$1).optional(),
+    tools: arrayOf2(ToolSchema$1).optional(),
     toolChoice: ToolChoiceSchema$1.optional()
   });
   const CreateMessageRequestSchema$1 = RequestSchema$1.extend({
@@ -9165,7 +9277,7 @@ function build$1() {
       "toolUse"
     ]).or(string2())),
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)])
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)])
   });
   const BooleanSchemaSchema$1 = object({
     type: literal("boolean"),
@@ -9199,14 +9311,14 @@ function build$1() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
+    enum: arrayOf2(string2()),
     default: string2().optional()
   });
   const TitledSingleSelectEnumSchemaSchema$1 = object({
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    oneOf: array(object({
+    oneOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })),
@@ -9216,8 +9328,8 @@ function build$1() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
-    enumNames: array(string2()).optional(),
+    enum: arrayOf2(string2()),
+    enumNames: arrayOf2(string2()).optional(),
     default: string2().optional()
   });
   const SingleSelectEnumSchemaSchema$1 = union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -9229,9 +9341,9 @@ function build$1() {
     maxItems: number2().optional(),
     items: object({
       type: literal("string"),
-      enum: array(string2())
+      enum: arrayOf2(string2())
     }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const TitledMultiSelectEnumSchemaSchema$1 = object({
     type: literal("array"),
@@ -9239,11 +9351,11 @@ function build$1() {
     description: string2().optional(),
     minItems: number2().optional(),
     maxItems: number2().optional(),
-    items: object({ anyOf: array(object({
+    items: object({ anyOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })) }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const MultiSelectEnumSchemaSchema$1 = union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
   const EnumSchemaSchema$1 = union([
@@ -9262,8 +9374,8 @@ function build$1() {
     message: string2(),
     requestedSchema: object({
       type: literal("object"),
-      properties: record(string2(), PrimitiveSchemaDefinitionSchema$1),
-      required: array(string2()).optional()
+      properties: recordOf2(PrimitiveSchemaDefinitionSchema$1),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown())
   });
   const ElicitRequestURLParamsSchema$1 = TaskAugmentedRequestParamsSchema$1.extend({
@@ -9288,11 +9400,11 @@ function build$1() {
       "decline",
       "cancel"
     ]),
-    content: preprocess((val) => val === null ? void 0 : val, record(string2(), union([
+    content: preprocess((val) => val === null ? void 0 : val, recordOf2(union([
       string2(),
       number2(),
       boolean2(),
-      array(string2())
+      arrayOf2(string2())
     ])).optional())
   });
   const ResourceTemplateReferenceSchema$1 = object({
@@ -9309,14 +9421,14 @@ function build$1() {
       name: string2(),
       value: string2()
     }),
-    context: object({ arguments: record(string2(), string2()).optional() }).optional()
+    context: object({ arguments: recordOf2(string2()).optional() }).optional()
   });
   const CompleteRequestSchema$1 = RequestSchema$1.extend({
     method: literal("completion/complete"),
     params: CompleteRequestParamsSchema$1
   });
   const CompleteResultSchema$1 = ResultSchema$1.extend({ completion: looseObject({
-    values: array(string2()).max(100),
+    values: limitIssues2(array(string2()).max(100)),
     total: optional(number2().int()),
     hasMore: optional(boolean2())
   }) });
@@ -9329,7 +9441,7 @@ function build$1() {
     method: literal("roots/list"),
     params: BaseRequestParamsSchema$1.optional()
   });
-  const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: array(RootSchema$1) });
+  const ListRootsResultSchema$1 = ResultSchema$1.extend({ roots: arrayOf2(RootSchema$1) });
   const RootsListChangedNotificationSchema$1 = NotificationSchema$1.extend({
     method: literal("notifications/roots/list_changed"),
     params: NotificationsParamsSchema$1.optional()
@@ -9371,7 +9483,7 @@ function build$1() {
   });
   const GetTaskPayloadResultSchema$1 = ResultSchema$1.loose();
   const ListTasksRequestSchema$1 = PaginatedRequestSchema$1.extend({ method: literal("tasks/list") });
-  const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: array(TaskSchema$1) });
+  const ListTasksResultSchema$1 = PaginatedResultSchema$1.extend({ tasks: arrayOf2(TaskSchema$1) });
   const CancelTaskRequestSchema$1 = RequestSchema$1.extend({
     method: literal("tasks/cancel"),
     params: BaseRequestParamsSchema$1.extend({ taskId: string2() })
@@ -9619,6 +9731,12 @@ function appendTextFallbackForNonObject(result) {
     }]
   };
 }
+var MAX_LENGTH = 8192;
+function validationMessage(error2) {
+  const text2 = String(error2);
+  if (text2.length <= MAX_LENGTH) return text2;
+  return text2.slice(0, MAX_LENGTH).replace(/[\uD800-\uDBFF]$/, "") + "... (truncated)";
+}
 function isNonObjectJsonSchemaRoot(json) {
   return json["type"] !== "object";
 }
@@ -9820,7 +9938,7 @@ function triState$1(schema, raw) {
   } : {
     ok: false,
     reason: "invalid",
-    message: String(parsed.error)
+    message: validationMessage(parsed.error)
   };
 }
 var NOT_IN_ERA$1 = {
@@ -9891,14 +10009,17 @@ var rev2025Codec = {
   checkInboundEnvelope: (_material) => void 0
 };
 function build() {
+  const JSONNumberSchema2 = any().refine((value) => typeof value === "number" && !Number.isNaN(value)).meta({ type: "number" });
   const JSONValueSchema$1 = lazy(() => union([
     string2(),
-    number2(),
+    JSONNumberSchema2,
     boolean2(),
     _null3(),
     record(string2(), JSONValueSchema$1),
     array(JSONValueSchema$1)
-  ]));
+  ]).check((ctx) => {
+    for (const issue2 of ctx.issues) Object.assign(issue2, { continue: false });
+  }));
   const JSONObjectSchema$1 = record(string2(), JSONValueSchema$1);
   const ProgressTokenSchema$1 = union([string2(), number2().int()]);
   const CursorSchema$1 = string2();
@@ -9938,10 +10059,10 @@ function build() {
   const IconSchema$1 = object({
     src: string2(),
     mimeType: string2().optional(),
-    sizes: array(string2()).optional(),
+    sizes: arrayOf2(string2()).optional(),
     theme: _enum(["light", "dark"]).optional()
   });
-  const IconsSchema$1 = object({ icons: array(IconSchema$1).optional() });
+  const IconsSchema$1 = object({ icons: arrayOf2(IconSchema$1).optional() });
   const BaseMetadataSchema$1 = object({
     name: string2(),
     title: string2().optional()
@@ -9953,14 +10074,14 @@ function build() {
     websiteUrl: string2().optional(),
     description: string2().optional()
   });
-  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1);
+  const FormElicitationCapabilitySchema2 = intersection(object({ applyDefaults: boolean2().optional() }), JSONObjectSchema$1.overwrite(({ applyDefaults: _applyDefaults, ...rest }) => rest));
   const ElicitationCapabilitySchema2 = preprocess((value) => {
     if (value && typeof value === "object" && !Array.isArray(value) && Object.keys(value).length === 0) return { form: {} };
     return value;
   }, intersection(object({
     form: FormElicitationCapabilitySchema2.optional(),
     url: JSONObjectSchema$1.optional()
-  }), JSONObjectSchema$1.optional()));
+  }), JSONObjectSchema$1.overwrite(({ form: _form, url: _url2, ...rest }) => rest).optional()));
   const ClientTasksCapabilitySchema$1 = looseObject({
     list: JSONObjectSchema$1.optional(),
     cancel: JSONObjectSchema$1.optional(),
@@ -9975,7 +10096,7 @@ function build() {
     requests: looseObject({ tools: looseObject({ call: JSONObjectSchema$1.optional() }).optional() }).optional()
   });
   const ClientCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     sampling: object({
       context: JSONObjectSchema$1.optional(),
       tools: JSONObjectSchema$1.optional()
@@ -9983,10 +10104,10 @@ function build() {
     elicitation: ElicitationCapabilitySchema2.optional(),
     roots: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ClientTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const ServerCapabilitiesSchema$1 = object({
-    experimental: record(string2(), JSONObjectSchema$1).optional(),
+    experimental: recordOf2(JSONObjectSchema$1).optional(),
     logging: JSONObjectSchema$1.optional(),
     completions: JSONObjectSchema$1.optional(),
     prompts: object({ listChanged: boolean2().optional() }).optional(),
@@ -9996,7 +10117,7 @@ function build() {
     }).optional(),
     tools: object({ listChanged: boolean2().optional() }).optional(),
     tasks: ServerTasksCapabilitySchema$1.optional(),
-    extensions: record(string2(), JSONObjectSchema$1).optional()
+    extensions: recordOf2(JSONObjectSchema$1).optional()
   });
   const ProgressSchema$1 = object({
     progress: number2(),
@@ -10029,7 +10150,7 @@ function build() {
   const TextResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ text: string2() });
   const BlobResourceContentsSchema$1 = ResourceContentsSchema$1.extend({ blob: Base64Schema2 });
   const AnnotationsSchema$1 = object({
-    audience: array(RoleSchema$1).optional(),
+    audience: arrayOf2(RoleSchema$1).optional(),
     priority: number2().min(0).max(1).optional(),
     lastModified: iso_exports.datetime({ offset: true }).optional()
   });
@@ -10070,7 +10191,7 @@ function build() {
     ...BaseMetadataSchema$1.shape,
     ...IconsSchema$1.shape,
     description: optional(string2()),
-    arguments: optional(array(PromptArgumentSchema$1)),
+    arguments: optional(arrayOf2(PromptArgumentSchema$1)),
     _meta: optional(looseObject({}))
   });
   const PromptListChangedNotificationSchema$1 = NotificationSchema$1.extend({
@@ -10135,7 +10256,7 @@ function build() {
   });
   const ModelHintSchema$1 = object({ name: string2().optional() });
   const ModelPreferencesSchema$1 = object({
-    hints: array(ModelHintSchema$1).optional(),
+    hints: arrayOf2(ModelHintSchema$1).optional(),
     costPriority: number2().min(0).max(1).optional(),
     speedPriority: number2().min(0).max(1).optional(),
     intelligencePriority: number2().min(0).max(1).optional()
@@ -10177,14 +10298,14 @@ function build() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
+    enum: arrayOf2(string2()),
     default: string2().optional()
   });
   const TitledSingleSelectEnumSchemaSchema$1 = object({
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    oneOf: array(object({
+    oneOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })),
@@ -10194,8 +10315,8 @@ function build() {
     type: literal("string"),
     title: string2().optional(),
     description: string2().optional(),
-    enum: array(string2()),
-    enumNames: array(string2()).optional(),
+    enum: arrayOf2(string2()),
+    enumNames: arrayOf2(string2()).optional(),
     default: string2().optional()
   });
   const SingleSelectEnumSchemaSchema$1 = union([UntitledSingleSelectEnumSchemaSchema$1, TitledSingleSelectEnumSchemaSchema$1]);
@@ -10207,9 +10328,9 @@ function build() {
     maxItems: number2().optional(),
     items: object({
       type: literal("string"),
-      enum: array(string2())
+      enum: arrayOf2(string2())
     }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const TitledMultiSelectEnumSchemaSchema$1 = object({
     type: literal("array"),
@@ -10217,11 +10338,11 @@ function build() {
     description: string2().optional(),
     minItems: number2().optional(),
     maxItems: number2().optional(),
-    items: object({ anyOf: array(object({
+    items: object({ anyOf: arrayOf2(object({
       const: string2(),
       title: string2()
     })) }),
-    default: array(string2()).optional()
+    default: arrayOf2(string2()).optional()
   });
   const MultiSelectEnumSchemaSchema$1 = union([UntitledMultiSelectEnumSchemaSchema$1, TitledMultiSelectEnumSchemaSchema$1]);
   const EnumSchemaSchema$1 = union([
@@ -10240,8 +10361,8 @@ function build() {
     message: string2(),
     requestedSchema: object({
       type: literal("object"),
-      properties: record(string2(), PrimitiveSchemaDefinitionSchema$1),
-      required: array(string2()).optional()
+      properties: recordOf2(PrimitiveSchemaDefinitionSchema$1),
+      required: arrayOf2(string2()).optional()
     }).catchall(unknown())
   });
   const ResourceTemplateReferenceSchema$1 = object({
@@ -10297,7 +10418,7 @@ function build() {
   const ToolResultContentSchema$1 = object({
     type: literal("tool_result"),
     toolUseId: string2(),
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: unknown().optional(),
     isError: boolean2().optional(),
     _meta: record(string2(), unknown()).optional()
@@ -10311,7 +10432,7 @@ function build() {
   ]);
   const SamplingMessageSchema$1 = object({
     role: RoleSchema$1,
-    content: union([SamplingMessageContentBlockSchema$1, array(SamplingMessageContentBlockSchema$1)]),
+    content: union([SamplingMessageContentBlockSchema$1, arrayOf2(SamplingMessageContentBlockSchema$1)]),
     _meta: record(string2(), unknown()).optional()
   });
   const ResultTypeSchema = string2();
@@ -10327,45 +10448,45 @@ function build() {
   const ResultSchema$1 = wireResult({});
   const PaginatedResultSchema$1 = wireResult({ nextCursor: CursorSchema$1.optional() });
   const CallToolResultSchema$1 = wireResult({
-    content: array(ContentBlockSchema$1),
+    content: arrayOf2(ContentBlockSchema$1),
     structuredContent: unknown().optional(),
     isError: boolean2().optional()
   });
   const ListToolsResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum(["public", "private"]),
-    tools: array(ToolSchema$1),
+    tools: arrayOf2(ToolSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ListPromptsResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum(["public", "private"]),
-    prompts: array(PromptSchema$1),
+    prompts: arrayOf2(PromptSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const GetPromptResultSchema$1 = wireResult({
     description: string2().optional(),
-    messages: array(PromptMessageSchema$1)
+    messages: arrayOf2(PromptMessageSchema$1)
   });
   const ListResourcesResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum(["public", "private"]),
-    resources: array(ResourceSchema$1),
+    resources: arrayOf2(ResourceSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ListResourceTemplatesResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum(["public", "private"]),
-    resourceTemplates: array(ResourceTemplateSchema$1),
+    resourceTemplates: arrayOf2(ResourceTemplateSchema$1),
     nextCursor: CursorSchema$1.optional()
   });
   const ReadResourceResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0),
     cacheScope: _enum(["public", "private"]),
-    contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+    contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
   });
   const CompleteResultSchema$1 = wireResult({ completion: object({
-    values: array(string2()).max(100),
+    values: limitIssues2(array(string2()).max(100)),
     total: number2().int().optional(),
     hasMore: boolean2().optional()
   }).loose() });
@@ -10376,12 +10497,12 @@ function build() {
   const DiscoverResultSchema$1 = wireResult({
     ttlMs: number2().int().min(0).catch(0),
     cacheScope: _enum(["public", "private"]).catch("private"),
-    supportedVersions: array(string2()),
+    supportedVersions: arrayOf2(string2()),
     capabilities: ServerCapabilities2026Schema,
     instructions: string2().optional()
   });
   const CreateMessageRequestParamsSchema$1 = object({
-    messages: array(SamplingMessageSchema$1),
+    messages: arrayOf2(SamplingMessageSchema$1),
     modelPreferences: ModelPreferencesSchema$1.optional(),
     systemPrompt: string2().optional(),
     includeContext: _enum([
@@ -10391,9 +10512,9 @@ function build() {
     ]).optional(),
     temperature: number2().optional(),
     maxTokens: number2().int(),
-    stopSequences: array(string2()).optional(),
+    stopSequences: arrayOf2(string2()).optional(),
     metadata: JSONObjectSchema$1.optional(),
-    tools: array(ToolSchema$1).optional(),
+    tools: arrayOf2(ToolSchema$1).optional(),
     toolChoice: ToolChoiceSchema$1.optional()
   });
   const CreateMessageRequestSchema$1 = object({
@@ -10409,18 +10530,18 @@ function build() {
     model: string2(),
     stopReason: string2().optional()
   });
-  const ListRootsResultSchema$1 = object({ roots: array(RootSchema$1) });
+  const ListRootsResultSchema$1 = object({ roots: arrayOf2(RootSchema$1) });
   const ElicitResultSchema$1 = object({
     action: _enum([
       "accept",
       "decline",
       "cancel"
     ]),
-    content: record(string2(), union([
+    content: recordOf2(union([
       string2(),
       number2(),
       boolean2(),
-      array(string2())
+      arrayOf2(string2())
     ])).optional()
   });
   const ElicitRequestURLParamsSchema$1 = object({
@@ -10443,8 +10564,8 @@ function build() {
     ListRootsResultSchema$1,
     ElicitResultSchema$1
   ]);
-  const InputRequestsSchema = record(string2(), InputRequestSchema);
-  const InputResponsesSchema = record(string2(), InputResponseSchema);
+  const InputRequestsSchema = recordOf2(InputRequestSchema);
+  const InputResponsesSchema = recordOf2(InputResponseSchema);
   const InputRequiredResultSchema = wireResult({
     inputRequests: InputRequestsSchema.optional(),
     requestState: string2().optional()
@@ -10487,7 +10608,7 @@ function build() {
   const ListPromptsRequestSchema$1 = wireRequest("prompts/list", paginatedParamsShape);
   const GetPromptRequestSchema$1 = wireRequest("prompts/get", {
     name: string2(),
-    arguments: record(string2(), string2()).optional(),
+    arguments: recordOf2(string2()).optional(),
     ...retryParamsShape
   });
   const ListResourcesRequestSchema$1 = wireRequest("resources/list", paginatedParamsShape);
@@ -10502,7 +10623,7 @@ function build() {
       name: string2(),
       value: string2()
     }),
-    context: object({ arguments: record(string2(), string2()).optional() }).optional()
+    context: object({ arguments: recordOf2(string2()).optional() }).optional()
   };
   const CompleteRequestSchema$1 = wireRequest("completion/complete", completeParamsShape);
   const DiscoverRequestSchema$1 = wireRequest("server/discover", {});
@@ -10510,7 +10631,7 @@ function build() {
     toolsListChanged: boolean2().optional(),
     promptsListChanged: boolean2().optional(),
     resourcesListChanged: boolean2().optional(),
-    resourceSubscriptions: array(string2()).optional()
+    resourceSubscriptions: arrayOf2(string2()).optional()
   });
   const subscriptionsListenParamsShape = { notifications: SubscriptionFilterSchema$1 };
   const SubscriptionsListenRequestSchema$1 = wireRequest("subscriptions/listen", subscriptionsListenParamsShape);
@@ -10524,7 +10645,7 @@ function build() {
     "tools/list": dispatchRequest("tools/list", paginatedParamsShape),
     "prompts/get": dispatchRequest("prompts/get", {
       name: string2(),
-      arguments: record(string2(), string2()).optional()
+      arguments: recordOf2(string2()).optional()
     }),
     "prompts/list": dispatchRequest("prompts/list", paginatedParamsShape),
     "resources/list": dispatchRequest("resources/list", paginatedParamsShape),
@@ -10542,52 +10663,52 @@ function build() {
   }
   const dispatchResultSchemas = {
     "tools/call": liftedResult({
-      content: array(ContentBlockSchema$1),
+      content: arrayOf2(ContentBlockSchema$1),
       structuredContent: unknown().optional(),
       isError: boolean2().optional()
     }),
     "tools/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum(["public", "private"]),
-      tools: array(ToolSchema$1),
+      tools: arrayOf2(ToolSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "prompts/get": liftedResult({
       description: string2().optional(),
-      messages: array(PromptMessageSchema$1)
+      messages: arrayOf2(PromptMessageSchema$1)
     }),
     "prompts/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum(["public", "private"]),
-      prompts: array(PromptSchema$1),
+      prompts: arrayOf2(PromptSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum(["public", "private"]),
-      resources: array(ResourceSchema$1),
+      resources: arrayOf2(ResourceSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/templates/list": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum(["public", "private"]),
-      resourceTemplates: array(ResourceTemplateSchema$1),
+      resourceTemplates: arrayOf2(ResourceTemplateSchema$1),
       nextCursor: CursorSchema$1.optional()
     }),
     "resources/read": liftedResult({
       ttlMs: number2().int().min(0),
       cacheScope: _enum(["public", "private"]),
-      contents: array(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
+      contents: arrayOf2(union([TextResourceContentsSchema$1, BlobResourceContentsSchema$1]))
     }),
     "completion/complete": liftedResult({ completion: object({
-      values: array(string2()).max(100),
+      values: limitIssues2(array(string2()).max(100)),
       total: number2().int().optional(),
       hasMore: boolean2().optional()
     }).loose() }),
     "server/discover": liftedResult({
       ttlMs: number2().int().min(0).catch(0),
       cacheScope: _enum(["public", "private"]).catch("private"),
-      supportedVersions: array(string2()),
+      supportedVersions: arrayOf2(string2()),
       capabilities: ServerCapabilities2026Schema,
       instructions: string2().optional()
     }),
@@ -11092,7 +11213,7 @@ function triState(schema, raw) {
   } : {
     ok: false,
     reason: "invalid",
-    message: String(parsed.error)
+    message: validationMessage(parsed.error)
   };
 }
 var NOT_IN_ERA = {
@@ -11217,7 +11338,7 @@ var rev2026Codec = {
       const parsed = wireSchema.safeParse(raw);
       if (!parsed.success) return {
         kind: "invalid",
-        error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${parsed.error}`, { method })
+        error: new SdkError(SdkErrorCode.InvalidResult, `Invalid result for ${method}: ${validationMessage(parsed.error)}`, { method })
       };
     }
     const lifted = { ...raw };
@@ -11234,7 +11355,7 @@ var rev2026Codec = {
   checkInboundEnvelope(material) {
     if (material.envelope === void 0) return "Request is missing the required _meta envelope for protocol revision 2026-07-28 (io.modelcontextprotocol/protocolVersion, io.modelcontextprotocol/clientCapabilities)";
     const parsed = buildSchemas2026().RequestMetaEnvelopeSchema.safeParse(material.envelope);
-    if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${parsed.error.issues.map((issue2) => issue2.message).join("; ")}`;
+    if (!parsed.success) return `Invalid _meta envelope for protocol revision 2026-07-28: ${validationMessage(parsed.error.issues.map((issue2) => issue2.message).join("; "))}`;
   }
 };
 var wireResultSchemasMemo;
@@ -11332,7 +11453,10 @@ function installExtensions(protocol, extensions, existing, register, contextFor2
   for (const extension of extensions) if (typeof extension.setup !== "function") throw new TypeError(`Extension "${String(extension.id)}" has no setup`);
   for (const id2 of ids) if (existing?.extensions !== void 0 && id2 in existing.extensions) throw new Error(`Extension "${id2}" is also set in capabilities.extensions; drop that entry and set its settings from the extension with ctx.capability`);
   if (ids.size === 0) return;
-  const state = { owned: ids };
+  const state = {
+    owned: ids,
+    extensions: [...extensions]
+  };
   states.set(protocol, state);
   const setUp = (extension) => {
     writeExtensionCapability(protocol, extension.id, {}, register);
@@ -11897,7 +12021,7 @@ var Protocol = class {
       this._oncancel(notification);
     });
     this.setNotificationHandler("notifications/progress", (notification) => {
-      this._onprogress(notification);
+      return this._onprogress(notification);
     });
     this.setRequestHandler("ping", (_request) => ({}));
   }
@@ -12109,7 +12233,7 @@ var Protocol = class {
         type: "failed",
         error: error2
       });
-      this._onerror(/* @__PURE__ */ new Error(`Uncaught error in notification handler: ${error2}`));
+      this._onerror(new Error(`Uncaught error in notification handler: ${error2}`, { cause: error2 }));
     });
   }
   _onrequest(rawRequest, extra) {
@@ -12138,7 +12262,7 @@ var Protocol = class {
           ...data !== void 0 && { data }
         }
       };
-      capturedTransport?.send(errorResponse).catch((error2) => this._onerror(/* @__PURE__ */ new Error(`Failed to send an error response: ${error2}`)));
+      capturedTransport?.send(errorResponse).catch((error2) => this._onerror(new Error(`Failed to send an error response: ${error2}`, { cause: error2 })));
     };
     if (extra?.classification !== void 0) {
       const classified = classifiedWireEra(extra.classification);
@@ -12208,7 +12332,7 @@ var Protocol = class {
       try {
         encoded = codec.encodeResult(request.method, result, this._outboundServerInfo());
       } catch (error2) {
-        this._onerror(/* @__PURE__ */ new Error(`Failed to encode result for ${request.method}: ${error2}`));
+        this._onerror(new Error(`Failed to encode result for ${request.method}: ${error2}`, { cause: error2 }));
         sendErrorResponse(ProtocolErrorCode.InternalError, "Internal error");
         return;
       }
@@ -12244,7 +12368,7 @@ var Protocol = class {
         cause: error2
       });
       await capturedTransport?.send(errorResponse);
-    }).catch((error2) => this._onerror(/* @__PURE__ */ new Error(`Failed to send response: ${error2}`))).finally(() => {
+    }).catch((error2) => this._onerror(new Error(`Failed to send response: ${error2}`, { cause: error2 }))).finally(() => {
       if (this._requestHandlerAbortControllers.get(request.id) === abortController) this._requestHandlerAbortControllers.delete(request.id);
     });
   }
@@ -12267,7 +12391,7 @@ var Protocol = class {
       responseHandler(error2);
       return;
     }
-    handler(params);
+    return handler(params);
   }
   /**
   * Inbound-response dispatch. Subclass overrides MUST delegate unmatched
@@ -12284,7 +12408,7 @@ var Protocol = class {
     }
     this._responseHandlers.delete(messageId);
     this._cleanupTimeout(messageId);
-    this._progressHandlers.delete(messageId);
+    Promise.resolve().then(() => this._progressHandlers.delete(messageId));
     if (isJSONRPCResultResponse(response)) handler(response);
     else handler(ProtocolError.fromError(response.error.code, response.error.message, response.error.data));
   }
@@ -12434,7 +12558,7 @@ var Protocol = class {
             relatedRequestId,
             resumptionToken,
             onresumptiontoken
-          }).catch((error2) => this._onerror(/* @__PURE__ */ new Error(`Failed to send cancellation: ${error2}`)));
+          }).catch((error2) => this._onerror(new Error(`Failed to send cancellation: ${error2}`, { cause: error2 })));
         } else requestAbort.abort();
         reject(reason instanceof SdkError ? reason : new SdkError(SdkErrorCode.RequestTimeout, String(reason)));
       };
@@ -12649,7 +12773,7 @@ var Protocol = class {
       ...this._operationSession(),
       knownMethod,
       ...extra?.request !== void 0 && { httpRequest: extra.request }
-    }), (error2) => this._onerror(error2));
+    }), this._onerror.bind(this));
   }
   _operationSession() {
     const sessionId = this._transport?.sessionId;
@@ -12670,7 +12794,7 @@ var Protocol = class {
         if (!outcome.ok && outcome.reason === "not-in-era") outcome = dispatchCodec.validateInputRequest(method, request);
         if (!outcome.ok) {
           if (outcome.reason === "not-in-era") throw new ProtocolError(ProtocolErrorCode.InternalError, `No wire schema for ${method} in the resolved era`);
-          throw new Error(outcome.message);
+          throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Invalid params for ${method}: ${outcome.message}`);
         }
         return Promise.resolve(schemasOrHandler(outcome.value, ctx));
       };
@@ -12889,10 +13013,10 @@ function isPlainObject2(value) {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 function partitionInputResponses(inputResponses) {
-  const accepted = {};
+  const acceptedEntries = [];
   const droppedKeys = [];
   if (!isPlainObject2(inputResponses)) return {
-    accepted,
+    accepted: {},
     droppedKeys
   };
   for (const [key, entry] of Object.entries(inputResponses)) {
@@ -12900,10 +13024,10 @@ function partitionInputResponses(inputResponses) {
       droppedKeys.push(key);
       continue;
     }
-    accepted[key] = entry;
+    acceptedEntries.push([key, entry]);
   }
   return {
-    accepted,
+    accepted: Object.fromEntries(acceptedEntries),
     droppedKeys
   };
 }
@@ -13226,23 +13350,41 @@ function errorTypeOf(error2) {
 var STDIO_DEFAULT_MAX_BUFFER_SIZE = 10 * 1024 * 1024;
 var ReadBuffer = class {
   _buffer;
+  _length = 0;
+  _scanned = 0;
   _maxBufferSize;
   constructor(options) {
     this._maxBufferSize = options?.maxBufferSize ?? STDIO_DEFAULT_MAX_BUFFER_SIZE;
   }
   append(chunk) {
-    if ((this._buffer?.length ?? 0) + chunk.length > this._maxBufferSize) {
+    if (typeof chunk === "string") chunk = Buffer.from(chunk, "utf8");
+    else if (!ArrayBuffer.isView(chunk)) throw new TypeError("ReadBuffer expects Buffer or string chunks");
+    const newSize = this._length + chunk.length;
+    if (newSize > this._maxBufferSize) {
       this.clear();
       throw new Error(`ReadBuffer exceeded maximum size of ${this._maxBufferSize} bytes`);
     }
-    this._buffer = this._buffer ? Buffer.concat([this._buffer, chunk]) : chunk;
+    if (!this._buffer || newSize > this._buffer.length) {
+      const grown = Buffer.allocUnsafe(Math.max(newSize, 2 * this._length));
+      this._buffer?.copy(grown, 0, 0, this._length);
+      this._buffer = grown;
+    }
+    this._buffer.set(chunk, this._length);
+    this._length = newSize;
   }
   readMessage() {
     while (this._buffer) {
-      const index = this._buffer.indexOf("\n");
-      if (index === -1) return null;
-      const line = this._buffer.toString("utf8", 0, index).replace(/\r$/, "");
-      this._buffer = this._buffer.subarray(index + 1);
+      const offset = this._buffer.subarray(this._scanned, this._length).indexOf("\n");
+      if (offset === -1) {
+        this._scanned = this._length;
+        return null;
+      }
+      const index = this._scanned + offset;
+      const bytes = this._buffer;
+      this._length -= index + 1;
+      this._scanned = 0;
+      this._buffer = this._length > 0 ? this._buffer.subarray(index + 1) : void 0;
+      const line = bytes.toString("utf8", 0, index).replace(/\r$/, "");
       try {
         return deserializeMessage(line);
       } catch (error2) {
@@ -13254,6 +13396,8 @@ var ReadBuffer = class {
   }
   clear() {
     this._buffer = void 0;
+    this._length = 0;
+    this._scanned = 0;
   }
 };
 function deserializeMessage(line) {
@@ -13325,7 +13469,296 @@ function normalizeRawShapeSchema(schema) {
   return schema;
 }
 
-// node_modules/@modelcontextprotocol/server/dist/ajvProvider-_BPY-P_q.mjs
+// node_modules/@modelcontextprotocol/server/dist/modernOnlyExtensions-Cyp7Rv2W.mjs
+var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
+var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
+function armSseKeepAlive(intervalMs, onTick) {
+  if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
+  const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
+  timer.unref?.();
+  return timer;
+}
+var readClassification;
+var readFlow;
+var PerRequestHTTPServerTransport = class {
+  static {
+    readClassification = (transport) => transport._classification;
+    readFlow = (transport) => ({
+      backlog: () => transport.backlog(),
+      drained: () => transport.drained(),
+      abort: () => transport.abortStream()
+    });
+  }
+  onclose;
+  onerror;
+  onmessage;
+  _classification;
+  _responseMode;
+  _started = false;
+  _used = false;
+  _closed = false;
+  _terminalDelivered = false;
+  /**
+  * `true` only while the inbound message is being delivered synchronously
+  * to the connected protocol layer. The pre-handler gates (the era
+  * registry gate, the edge→instance handoff check, the missing-handler
+  * rejection) answer inside this window; request handlers always run
+  * after it (the protocol layer defers them to a microtask). An error
+  * sent inside the window is therefore ladder-originated, and an error
+  * sent after it is handler-produced.
+  */
+  _dispatchWindowOpen = false;
+  _requestId;
+  _deferredResponse;
+  _sse;
+  _abortCleanup;
+  _keepAliveMs;
+  _drained;
+  constructor(options) {
+    this._classification = options.classification;
+    this._responseMode = options.responseMode ?? "auto";
+    this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
+  }
+  async start() {
+    if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
+    this._started = true;
+  }
+  /**
+  * Serves the single exchange: delivers the classified message to the
+  * connected server instance and resolves with the HTTP response.
+  *
+  * Throws when called a second time (the transport is strictly
+  * single-use), or before a server has been connected to the transport.
+  * The returned promise rejects with a connection-closed error when the
+  * transport is closed before a response was produced (for example because
+  * the client disconnected).
+  */
+  async handleMessage(message, extra) {
+    if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
+    if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
+    if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
+    this._used = true;
+    const signal = extra?.request?.signal;
+    if (signal?.aborted) {
+      await this.close();
+      throw new SdkError(SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
+    }
+    const messageExtra = {
+      classification: this._classification,
+      ...extra?.request !== void 0 && { request: extra.request },
+      ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
+    };
+    if (isJSONRPCRequest(message)) {
+      this._requestId = message.id;
+      let resolve;
+      let reject;
+      const promise = new Promise((promiseResolve, promiseReject) => {
+        resolve = promiseResolve;
+        reject = promiseReject;
+      });
+      this._deferredResponse = {
+        promise,
+        resolve,
+        reject,
+        settled: false
+      };
+      if (signal !== void 0) {
+        const onAbort = () => void this.close();
+        signal.addEventListener("abort", onAbort, { once: true });
+        this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
+      }
+      this._dispatchWindowOpen = true;
+      try {
+        this.onmessage(message, messageExtra);
+      } finally {
+        this._dispatchWindowOpen = false;
+      }
+      if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
+      return promise;
+    }
+    this.onmessage(message, messageExtra);
+    return new Response(null, { status: 202 });
+  }
+  async send(message, options) {
+    if (this._closed) return;
+    const isResponse = isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message);
+    const relatedId = isResponse ? message.id : options?.relatedRequestId;
+    if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
+      if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
+      return;
+    }
+    if (isResponse) {
+      if (this._terminalDelivered) return;
+      this._terminalDelivered = true;
+      const errorCode = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
+      const ladderStatus = errorCode !== void 0 && (this._dispatchWindowOpen || errorCode === ProtocolErrorCode.MissingRequiredClientCapability || isNoHandlerResponse(message)) ? LADDER_ERROR_HTTP_STATUS[errorCode] : void 0;
+      if (ladderStatus !== void 0 && this._sse === void 0) {
+        this.settleResponse(Response.json(message, {
+          status: ladderStatus,
+          headers: { "Content-Type": "application/json" }
+        }));
+        queueMicrotask(() => void this.close());
+        return;
+      }
+      if (this._sse !== void 0 || this._responseMode === "sse") {
+        if (this._sse === void 0) this.upgradeToSse();
+        this.writeMessageFrame(message);
+        this.finalizeStream();
+        return;
+      }
+      this.settleResponse(Response.json(message, {
+        status: 200,
+        headers: { "Content-Type": "application/json" }
+      }));
+      queueMicrotask(() => void this.close());
+      return;
+    }
+    if (this._responseMode === "json") return;
+    if (this._sse === void 0) this.upgradeToSse();
+    this.writeMessageFrame(message);
+  }
+  /**
+  * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
+  * exchange is not currently streaming.
+  */
+  writeCommentFrame(comment) {
+    if (this._closed || this._sse === void 0 || this._sse.closed) return;
+    const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
+    this.writeFrame(`${frame}
+
+`);
+  }
+  async close() {
+    if (this._closed) return;
+    this._closed = true;
+    this._abortCleanup?.();
+    this._abortCleanup = void 0;
+    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+    if (this._sse !== void 0 && !this._sse.closed) {
+      this._sse.closed = true;
+      try {
+        this._sse.controller.close();
+      } catch {
+      }
+    }
+    this.releaseDrained();
+    if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
+      this._deferredResponse.settled = true;
+      this._deferredResponse.reject(new SdkError(SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
+    }
+    this.onclose?.();
+  }
+  settleResponse(response) {
+    if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
+    this._deferredResponse.settled = true;
+    this._deferredResponse.resolve(response);
+  }
+  upgradeToSse() {
+    let controller;
+    const readable = new ReadableStream({
+      start: (streamController) => {
+        controller = streamController;
+      },
+      pull: () => this.releaseDrained(),
+      cancel: () => {
+        this.close();
+      }
+    }, {
+      highWaterMark: 0,
+      size: (chunk) => chunk?.byteLength ?? 0
+    });
+    this._sse = {
+      controller,
+      encoder: new TextEncoder(),
+      closed: false
+    };
+    this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
+    this.settleResponse(new Response(readable, {
+      status: 200,
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-cache, no-transform",
+        Connection: "keep-alive",
+        "X-Accel-Buffering": "no"
+      }
+    }));
+  }
+  finalizeStream() {
+    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
+    if (this._sse !== void 0 && !this._sse.closed) {
+      this._sse.closed = true;
+      try {
+        this._sse.controller.close();
+      } catch {
+      }
+    }
+    this.releaseDrained();
+    queueMicrotask(() => void this.close());
+  }
+  backlog() {
+    const sse = this._sse;
+    const desiredSize = sse === void 0 || sse.closed ? null : sse.controller.desiredSize;
+    return desiredSize === null ? 0 : Math.max(0, -desiredSize);
+  }
+  drained() {
+    if (this.backlog() === 0) return Promise.resolve();
+    if (this._drained === void 0) {
+      let resolve;
+      this._drained = {
+        promise: new Promise((settle2) => resolve = settle2),
+        resolve
+      };
+    }
+    return this._drained.promise;
+  }
+  releaseDrained() {
+    const drained = this._drained;
+    this._drained = void 0;
+    drained?.resolve();
+  }
+  abortStream() {
+    const sse = this._sse;
+    if (sse !== void 0 && !sse.closed) {
+      sse.closed = true;
+      if (sse.keepAliveTimer !== void 0) clearInterval(sse.keepAliveTimer);
+      try {
+        sse.controller.error(/* @__PURE__ */ new Error("The client stopped reading the response stream"));
+      } catch {
+      }
+    }
+    this.close();
+  }
+  writeMessageFrame(message) {
+    this.writeFrame(`event: message
+data: ${JSON.stringify(message)}
+
+`);
+  }
+  writeFrame(frame) {
+    if (this._sse === void 0 || this._sse.closed) return;
+    try {
+      this._sse.controller.enqueue(this._sse.encoder.encode(frame));
+    } catch (error2) {
+      this.onerror?.(new Error(`Failed to write to the response stream: ${error2}`, { cause: error2 }));
+    }
+  }
+};
+function perRequestClassificationOf(transport) {
+  return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
+}
+var modernOnly = /* @__PURE__ */ new WeakMap();
+function legacyAdvertisedCapabilities(server, capabilities) {
+  const ids = modernOnly.get(server);
+  if (ids === void 0 || capabilities.extensions === void 0) return capabilities;
+  const { extensions, ...rest } = capabilities;
+  const kept = Object.fromEntries(Object.entries(extensions).filter(([id2]) => !ids.has(id2)));
+  return Object.keys(kept).length === 0 ? rest : {
+    ...rest,
+    extensions: kept
+  };
+}
+
+// node_modules/@modelcontextprotocol/server/dist/ajvProvider-Dx1yqVkG.mjs
 var require_code$1 = /* @__PURE__ */ __commonJSMin(((exports) => {
   Object.defineProperty(exports, "__esModule", { value: true });
   exports.regexpCode = exports.getEsmExportName = exports.getProperty = exports.safeStringify = exports.stringify = exports.strConcat = exports.addCodeArg = exports.str = exports._ = exports.nil = exports._Code = exports.Name = exports.IDENTIFIER = exports._CodeOrName = void 0;
@@ -20730,243 +21163,13 @@ var Ajv = import_ajv.Ajv;
 // node_modules/@modelcontextprotocol/server/dist/shimsNode.mjs
 import process2 from "node:process";
 
-// node_modules/@modelcontextprotocol/server/dist/mcp-CmoAeoeF.mjs
+// node_modules/@modelcontextprotocol/server/dist/mcp-BsZdsxbD.mjs
 var COMPLETABLE_SYMBOL = /* @__PURE__ */ Symbol.for("mcp.completable");
 function isCompletable(schema) {
   return !!schema && typeof schema === "object" && COMPLETABLE_SYMBOL in schema;
 }
 function getCompleter(schema) {
   return schema[COMPLETABLE_SYMBOL]?.complete;
-}
-var DEFAULT_SSE_KEEP_ALIVE_MS = 15e3;
-var MAX_TIMER_DELAY_MS = 2 ** 31 - 1;
-function armSseKeepAlive(intervalMs, onTick) {
-  if (!Number.isFinite(intervalMs) || intervalMs < 1) return;
-  const timer = setInterval(onTick, Math.min(intervalMs, MAX_TIMER_DELAY_MS));
-  timer.unref?.();
-  return timer;
-}
-var readClassification;
-var PerRequestHTTPServerTransport = class {
-  static {
-    readClassification = (transport) => transport._classification;
-  }
-  onclose;
-  onerror;
-  onmessage;
-  _classification;
-  _responseMode;
-  _started = false;
-  _used = false;
-  _closed = false;
-  _terminalDelivered = false;
-  /**
-  * `true` only while the inbound message is being delivered synchronously
-  * to the connected protocol layer. The pre-handler gates (the era
-  * registry gate, the edge→instance handoff check, the missing-handler
-  * rejection) answer inside this window; request handlers always run
-  * after it (the protocol layer defers them to a microtask). An error
-  * sent inside the window is therefore ladder-originated, and an error
-  * sent after it is handler-produced.
-  */
-  _dispatchWindowOpen = false;
-  _requestId;
-  _deferredResponse;
-  _sse;
-  _abortCleanup;
-  _keepAliveMs;
-  constructor(options) {
-    this._classification = options.classification;
-    this._responseMode = options.responseMode ?? "auto";
-    this._keepAliveMs = options.keepAliveMs ?? DEFAULT_SSE_KEEP_ALIVE_MS;
-  }
-  async start() {
-    if (this._started) throw new Error("PerRequestHTTPServerTransport is already started");
-    this._started = true;
-  }
-  /**
-  * Serves the single exchange: delivers the classified message to the
-  * connected server instance and resolves with the HTTP response.
-  *
-  * Throws when called a second time (the transport is strictly
-  * single-use), or before a server has been connected to the transport.
-  * The returned promise rejects with a connection-closed error when the
-  * transport is closed before a response was produced (for example because
-  * the client disconnected).
-  */
-  async handleMessage(message, extra) {
-    if (this._used) throw new Error("PerRequestHTTPServerTransport serves exactly one exchange; construct a new transport per request");
-    if (!this._started || this.onmessage === void 0) throw new Error("PerRequestHTTPServerTransport is not connected: connect a server to this transport before handling a message");
-    if (this._closed) throw new Error("PerRequestHTTPServerTransport is closed");
-    this._used = true;
-    const signal = extra?.request?.signal;
-    if (signal?.aborted) {
-      await this.close();
-      throw new SdkError(SdkErrorCode.ConnectionClosed, "The request was aborted before it could be handled");
-    }
-    const messageExtra = {
-      classification: this._classification,
-      ...extra?.request !== void 0 && { request: extra.request },
-      ...extra?.authInfo !== void 0 && { authInfo: extra.authInfo }
-    };
-    if (isJSONRPCRequest(message)) {
-      this._requestId = message.id;
-      let resolve;
-      let reject;
-      const promise = new Promise((promiseResolve, promiseReject) => {
-        resolve = promiseResolve;
-        reject = promiseReject;
-      });
-      this._deferredResponse = {
-        promise,
-        resolve,
-        reject,
-        settled: false
-      };
-      if (signal !== void 0) {
-        const onAbort = () => void this.close();
-        signal.addEventListener("abort", onAbort, { once: true });
-        this._abortCleanup = () => signal.removeEventListener("abort", onAbort);
-      }
-      this._dispatchWindowOpen = true;
-      try {
-        this.onmessage(message, messageExtra);
-      } finally {
-        this._dispatchWindowOpen = false;
-      }
-      if (this._responseMode === "sse" && !this._closed && !this._deferredResponse.settled) this.upgradeToSse();
-      return promise;
-    }
-    this.onmessage(message, messageExtra);
-    return new Response(null, { status: 202 });
-  }
-  async send(message, options) {
-    if (this._closed) return;
-    const isResponse = isJSONRPCResultResponse(message) || isJSONRPCErrorResponse(message);
-    const relatedId = isResponse ? message.id : options?.relatedRequestId;
-    if (this._requestId === void 0 || relatedId === void 0 || relatedId !== this._requestId) {
-      if (isResponse) this.onerror?.(/* @__PURE__ */ new Error(`Received a response for an unknown request id: ${String(message.id)}`));
-      return;
-    }
-    if (isResponse) {
-      if (this._terminalDelivered) return;
-      this._terminalDelivered = true;
-      const errorCode = isJSONRPCErrorResponse(message) ? message.error.code : void 0;
-      const ladderStatus = errorCode !== void 0 && (this._dispatchWindowOpen || errorCode === ProtocolErrorCode.MissingRequiredClientCapability || isNoHandlerResponse(message)) ? LADDER_ERROR_HTTP_STATUS[errorCode] : void 0;
-      if (ladderStatus !== void 0 && this._sse === void 0) {
-        this.settleResponse(Response.json(message, {
-          status: ladderStatus,
-          headers: { "Content-Type": "application/json" }
-        }));
-        queueMicrotask(() => void this.close());
-        return;
-      }
-      if (this._sse !== void 0 || this._responseMode === "sse") {
-        if (this._sse === void 0) this.upgradeToSse();
-        this.writeMessageFrame(message);
-        this.finalizeStream();
-        return;
-      }
-      this.settleResponse(Response.json(message, {
-        status: 200,
-        headers: { "Content-Type": "application/json" }
-      }));
-      queueMicrotask(() => void this.close());
-      return;
-    }
-    if (this._responseMode === "json") return;
-    if (this._sse === void 0) this.upgradeToSse();
-    this.writeMessageFrame(message);
-  }
-  /**
-  * Writes an SSE comment frame (a keep-alive heartbeat). Dropped when the
-  * exchange is not currently streaming.
-  */
-  writeCommentFrame(comment) {
-    if (this._closed || this._sse === void 0 || this._sse.closed) return;
-    const frame = comment.split("\n").map((line) => `: ${line}`).join("\n");
-    this.writeFrame(`${frame}
-
-`);
-  }
-  async close() {
-    if (this._closed) return;
-    this._closed = true;
-    this._abortCleanup?.();
-    this._abortCleanup = void 0;
-    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-    if (this._sse !== void 0 && !this._sse.closed) {
-      this._sse.closed = true;
-      try {
-        this._sse.controller.close();
-      } catch {
-      }
-    }
-    if (this._deferredResponse !== void 0 && !this._deferredResponse.settled) {
-      this._deferredResponse.settled = true;
-      this._deferredResponse.reject(new SdkError(SdkErrorCode.ConnectionClosed, "Connection closed before a response was produced"));
-    }
-    this.onclose?.();
-  }
-  settleResponse(response) {
-    if (this._deferredResponse === void 0 || this._deferredResponse.settled) return;
-    this._deferredResponse.settled = true;
-    this._deferredResponse.resolve(response);
-  }
-  upgradeToSse() {
-    let controller;
-    const readable = new ReadableStream({
-      start: (streamController) => {
-        controller = streamController;
-      },
-      cancel: () => {
-        this.close();
-      }
-    });
-    this._sse = {
-      controller,
-      encoder: new TextEncoder(),
-      closed: false
-    };
-    this._sse.keepAliveTimer = armSseKeepAlive(this._keepAliveMs, () => this.writeCommentFrame("keepalive"));
-    this.settleResponse(new Response(readable, {
-      status: 200,
-      headers: {
-        "Content-Type": "text/event-stream",
-        "Cache-Control": "no-cache, no-transform",
-        Connection: "keep-alive",
-        "X-Accel-Buffering": "no"
-      }
-    }));
-  }
-  finalizeStream() {
-    if (this._sse?.keepAliveTimer !== void 0) clearInterval(this._sse.keepAliveTimer);
-    if (this._sse !== void 0 && !this._sse.closed) {
-      this._sse.closed = true;
-      try {
-        this._sse.controller.close();
-      } catch {
-      }
-    }
-    queueMicrotask(() => void this.close());
-  }
-  writeMessageFrame(message) {
-    this.writeFrame(`event: message
-data: ${JSON.stringify(message)}
-
-`);
-  }
-  writeFrame(frame) {
-    if (this._sse === void 0 || this._sse.closed) return;
-    try {
-      this._sse.controller.enqueue(this._sse.encoder.encode(frame));
-    } catch (error2) {
-      this.onerror?.(/* @__PURE__ */ new Error(`Failed to write to the response stream: ${error2}`));
-    }
-  }
-};
-function perRequestClassificationOf(transport) {
-  return transport instanceof PerRequestHTTPServerTransport ? readClassification(transport) : void 0;
 }
 function installServerExtensions(mcp, extensions) {
   const server = mcp.server;
@@ -21360,12 +21563,12 @@ var Server = class extends Protocol {
   async _invokeInputRequiredCapableHandler(method, handler, request, ctx) {
     const servedModern = this._servedModernEra();
     const rawRequestState = ctx.mcpReq.requestState();
-    if (rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
+    if (servedModern && rawRequestState !== void 0 && typeof rawRequestState !== "string") throw new ProtocolError(ProtocolErrorCode.InvalidParams, "Invalid or expired requestState", { reason: "invalid_request_state" });
     let ctxForHandler = ctx;
     if (typeof rawRequestState === "string") {
       const decoded = await this._verifyRequestState(rawRequestState, ctx, method);
       if (decoded !== void 0) ctxForHandler = withRequestStateValue(ctx, decoded);
-    }
+    } else if (rawRequestState !== void 0) ctxForHandler = withRequestStateValue(ctx, void 0);
     let result;
     try {
       result = await handler(request, ctxForHandler);
@@ -21511,7 +21714,7 @@ var Server = class extends Protocol {
     this.transport?.setProtocolVersion?.(protocolVersion);
     return {
       protocolVersion,
-      capabilities: this.getCapabilities(),
+      capabilities: legacyAdvertisedCapabilities(this, this.getCapabilities()),
       serverInfo: this._serverInfo,
       ...this._instructions && { instructions: this._instructions }
     };
@@ -21880,7 +22083,7 @@ var McpServer = class {
         } catch {
           return;
         }
-        const resource = this._registeredResources[uri.toString()];
+        const resource = this.findStaticResource(uri);
         if (resource !== void 0) return resource.enabled ? resource.scopeChallenge?.(context2) : void 0;
         for (const template of Object.values(this._registeredResourceTemplates)) if (template.resourceTemplate.uriTemplate.match(uri.toString())) return template.enabled ? template.scopeChallenge?.(context2) : void 0;
         return;
@@ -21929,6 +22132,8 @@ var McpServer = class {
         return this.server.projectCallToolResult(completed, tool.outputSchemaJson);
       } catch (error2) {
         if (error2 instanceof ProtocolError && error2.code === ProtocolErrorCode.UrlElicitationRequired) throw error2;
+        const version2 = this.server.getNegotiatedProtocolVersion();
+        if (error2 instanceof ProtocolError && error2.code === ProtocolErrorCode.MissingRequiredClientCapability && version2 !== void 0 && isModernProtocolVersion(version2)) throw error2;
         return this.createToolError(error2 instanceof Error ? error2.message : String(error2));
       }
     });
@@ -21965,6 +22170,8 @@ var McpServer = class {
   async validateToolOutput(tool, result, toolName) {
     if (!tool.outputSchema) return;
     if (isInputRequiredResult(result)) return;
+    const resultType = result.resultType;
+    if (resultType !== void 0 && resultType !== "complete") return;
     if (result.isError) return;
     if (result.structuredContent === void 0) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Output validation error: Tool ${toolName} has an output schema but no structured content was provided`);
     const parseResult = await validateStandardSchema(tool.outputSchema, result.structuredContent);
@@ -22016,6 +22223,15 @@ var McpServer = class {
     if (!completer) return EMPTY_COMPLETION_RESULT;
     return createCompletionResult(await completer(request.params.argument.value, request.params.context));
   }
+  findStaticResource({ href }) {
+    return this._registeredResources[href] ?? Object.entries(this._registeredResources).find(([uri]) => {
+      try {
+        return new URL(uri).href === href;
+      } catch {
+        return false;
+      }
+    })?.[1];
+  }
   _resourceHandlersInitialized = false;
   setResourceRequestHandlers() {
     if (this._resourceHandlersInitialized) return;
@@ -22057,7 +22273,7 @@ var McpServer = class {
           reason: "invalid_uri"
         });
       }
-      const resource = this._registeredResources[uri.toString()];
+      const resource = this.findStaticResource(uri);
       if (resource) {
         if (!resource.enabled) throw new ProtocolError(ProtocolErrorCode.InvalidParams, `Resource ${uri} disabled`);
         return attachCacheHintFallback(await resource.readCallback(uri, ctx), resource.cacheHint);
@@ -22442,7 +22658,7 @@ function unwrapOptionalSchema(schema) {
   return schema.def?.innerType ?? schema;
 }
 
-// node_modules/@modelcontextprotocol/server/dist/listenRouter-Bd_k7n68.mjs
+// node_modules/@modelcontextprotocol/server/dist/listenRouter-CksYYEMh.mjs
 function listenFilterAccepts(filter2, event) {
   switch (event.kind) {
     case "tools_list_changed":
@@ -23250,10 +23466,10 @@ import path from "node:path";
 // bridge.mjs
 import net from "node:net";
 var queues = /* @__PURE__ */ new Map();
-function bridge(processId, request, { signal } = {}) {
+function bridge(processId, request, { signal, timeoutMs } = {}) {
   const previous = queues.get(processId) ?? Promise.resolve();
   const current = previous.catch(() => {
-  }).then(() => connectWithRetry(processId, request, signal));
+  }).then(() => connectWithRetry(processId, request, signal, timeoutMs));
   queues.set(processId, current);
   const cleanup = () => {
     if (queues.get(processId) === current) queues.delete(processId);
@@ -23266,23 +23482,28 @@ function cancelledBeforeSend() {
   error2.code = "ECANCELLED";
   return error2;
 }
-async function connectWithRetry(processId, request, signal) {
+function unconfirmedResult(processId, action, reason) {
+  const error2 = new Error(`No confirmed result from Pro ${processId}: ${reason}. The ${action} request was already sent, so any change it makes may be done or still running. Read the current state or check the output before retrying.`);
+  error2.code = "EUNCONFIRMED";
+  return error2;
+}
+async function connectWithRetry(processId, request, signal, timeoutMs) {
   for (let attempt = 0; ; attempt++) {
     if (signal?.aborted) throw cancelledBeforeSend();
     try {
-      return await bridgeOnce(processId, request, signal);
+      return await bridgeOnce(processId, request, signal, timeoutMs);
     } catch (error2) {
       if (attempt >= 20 || !["ENOENT", "EBUSY"].includes(error2.code)) throw error2;
       await new Promise((resolve) => setTimeout(resolve, 100));
     }
   }
 }
-function bridgeOnce(processId, request, signal) {
+function bridgeOnce(processId, request, signal, timeoutMs) {
   return new Promise((resolve, reject) => {
     const socket = net.createConnection(`\\\\.\\pipe\\CodexArcGISPro-${processId}`);
     let buffer = "";
-    const timeout = request.action === "run_geoprocessing" ? 12e4 : ["export_map", "export_layout", "save_edits", "save_project"].includes(request.action) ? 6e4 : 15e3;
-    const timer = setTimeout(() => socket.destroy(new Error("Pro connector timed out; check whether Pro is busy. A timed-out change may still complete; read current state before retrying.")), timeout);
+    const timeout = timeoutMs ?? (request.action === "run_geoprocessing" ? 12e4 : ["export_map", "export_layout", "save_edits", "save_project"].includes(request.action) ? 6e4 : 15e3);
+    const timer = setTimeout(() => socket.destroy(new Error(`no answer within ${timeout / 1e3} seconds; Pro may be busy`)), timeout);
     socket.setEncoding("utf8");
     let connected = false;
     socket.once("connect", () => {
@@ -23295,27 +23516,29 @@ function bridgeOnce(processId, request, signal) {
     });
     socket.on("data", (chunk) => {
       buffer += chunk;
-      if (buffer.length > 8 * 1024 * 1024) return socket.destroy(new Error("Response too large"));
+      if (buffer.length > 8 * 1024 * 1024) return socket.destroy(new Error("the response was too large"));
       const end = buffer.indexOf("\n");
       if (end >= 0) {
+        let value;
         try {
-          const value = JSON.parse(buffer.slice(0, end));
-          if (value.error) reject(new Error(value.error));
-          else resolve(value);
-        } catch (error2) {
-          reject(error2);
+          value = JSON.parse(buffer.slice(0, end));
+        } catch {
         }
+        if (!value || typeof value !== "object") reject(unconfirmedResult(processId, request.action, "the response was not valid JSON"));
+        else if (value.error) reject(new Error(value.error));
+        else resolve(value);
         socket.destroy();
       }
     });
     socket.once("error", (error2) => {
+      if (connected) return reject(unconfirmedResult(processId, request.action, error2.message));
       const failure2 = new Error(`Cannot connect to Pro ${processId}: ${error2.message}. Check that ArcGIS Pro is open and the add-in is loaded.`);
-      if (!connected) failure2.code = error2.code;
+      failure2.code = error2.code;
       reject(failure2);
     });
     socket.once("close", () => {
       clearTimeout(timer);
-      reject(new Error("Pro connection closed before a complete response"));
+      reject(unconfirmedResult(processId, request.action, "the connection closed before a complete response"));
     });
   });
 }
@@ -23364,7 +23587,10 @@ function createServer({ invoke = bridge, sessions = listSessions } = {}) {
         const { processId: pid2, ...parameters } = args;
         const signal = ctx?.mcpReq?.signal;
         if (name2 !== "list_sessions" && !legacyActions.has(name2)) {
-          const status = await invoke(pid2, { action: "ping" }, { signal });
+          const status = await invoke(pid2, { action: "ping" }, { signal }).catch((error2) => {
+            if (error2.code !== "EUNCONFIRMED") throw error2;
+            throw new Error(`Pro ${pid2} did not answer the version check, so ${name2} was not sent and nothing was changed. Check whether Pro is busy, then retry.`);
+          });
           if (!status.actions?.includes(name2)) throw new Error(`This tool requires Pro Add-in ${minimumAddin[name2] ?? "0.3.0"} or newer. Install the new .esriAddinX and reopen Pro after saving your work.`);
         }
         const value = name2 === "list_sessions" ? await sessions() : await invoke(pid2, { action: name2, ...parameters }, { signal });
