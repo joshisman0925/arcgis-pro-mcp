@@ -54,7 +54,11 @@ export function createServer({ invoke = bridge, sessions = listSessions } = {}) 
         // A cancelled call that is still queued must not reach Pro (see bridge.mjs).
         const signal = ctx?.mcpReq?.signal;
         if (name !== 'list_sessions' && !legacyActions.has(name)) {
-          const status = await invoke(pid, { action: 'ping' }, { signal });
+          const status = await invoke(pid, { action: 'ping' }, { signal }).catch(error => {
+            // Only the version check was sent, so the requested change definitely did not run.
+            if (error.code !== 'EUNCONFIRMED') throw error;
+            throw new Error(`Pro ${pid} did not answer the version check, so ${name} was not sent and nothing was changed. Check whether Pro is busy, then retry.`);
+          });
           if (!status.actions?.includes(name)) throw new Error(`This tool requires Pro Add-in ${minimumAddin[name] ?? '0.3.0'} or newer. Install the new .esriAddinX and reopen Pro after saving your work.`);
         }
         const value = name === 'list_sessions' ? await sessions() : await invoke(pid, { action: name, ...parameters }, { signal });

@@ -3,7 +3,7 @@
 ## Unreleased
 
 - 安全：`add_layer` 拒絕 UNC（`\\server\share`）、裝置前綴與 `file:` 來源，只接受磁碟代號路徑或不含帳密的 `https://` 網址。先前說明寫「local」但沒有檢查，不受信任文字夾帶的 UNC 位址可能讓 Windows 自動向外部主機登入。**行為變更**：原本直接用 UNC 加圖層的使用者，請改在 Pro 加入或使用已連線的磁碟代號。MCP Server 端隨下一版 Plugin 生效；Add-in 端同規則（`addin/SourcePath.cs`）需下一版 Add-in。
-- 修正錯誤語意：要求送到 Pro 之後才逾時、斷線或收到無法解讀的回應時，不再回報「Cannot connect to Pro」，改回「No confirmed result」並說明修改可能已完成或仍在執行、重試前先讀取現況（錯誤碼 `EUNCONFIRMED`）。先前的說法可能讓 AI 誤判為沒送出而重做修改。已送出的要求仍不會自動重送。
+- 修正錯誤語意：要求送到 Pro 之後才逾時、斷線或收到無法解讀的回應時，不再回報「Cannot connect to Pro」，改回「No confirmed result」並說明修改可能已完成或仍在執行、重試前先讀取現況；若只是版本檢查（ping）沒有回應，則明說該工具尚未送出、沒有任何修改。先前的說法可能讓 AI 誤判為沒送出而重做修改。已送出的要求仍不會自動重送。
 - 新增 Plugin skill `spatial-analysis`：buffer／clip／intersect／project／copy_features 的輸入選取檢查、新輸出路徑約定、逾時處理與結果核對（筆數、座標系、欄位、過期的面積／長度欄位），含 5 個驗證案例。
 - 修正 `spatial-check` skill：地理座標圖層以公尺做 buffer 時，Pro 會產生測地線緩衝區，不是以度計算（依 Esri Buffer 文件）；仍建議量測或套疊前先投影。
 - 修正 Plugin 說明的工具數（38 → 39）；補 test-bridge 的 VSCode F5 設定。

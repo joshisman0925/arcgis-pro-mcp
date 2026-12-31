@@ -23587,7 +23587,10 @@ function createServer({ invoke = bridge, sessions = listSessions } = {}) {
         const { processId: pid2, ...parameters } = args;
         const signal = ctx?.mcpReq?.signal;
         if (name2 !== "list_sessions" && !legacyActions.has(name2)) {
-          const status = await invoke(pid2, { action: "ping" }, { signal });
+          const status = await invoke(pid2, { action: "ping" }, { signal }).catch((error2) => {
+            if (error2.code !== "EUNCONFIRMED") throw error2;
+            throw new Error(`Pro ${pid2} did not answer the version check, so ${name2} was not sent and nothing was changed. Check whether Pro is busy, then retry.`);
+          });
           if (!status.actions?.includes(name2)) throw new Error(`This tool requires Pro Add-in ${minimumAddin[name2] ?? "0.3.0"} or newer. Install the new .esriAddinX and reopen Pro after saving your work.`);
         }
         const value = name2 === "list_sessions" ? await sessions() : await invoke(pid2, { action: name2, ...parameters }, { signal });

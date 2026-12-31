@@ -210,8 +210,8 @@
 
 - 起點：main 與 origin 同步；開啟中 PR 只有 Dependabot #33（server／client 2.6.0、inspector 2.20.0，CI 綠但未重建 Plugin bundle）。main 最近 Security Scan（12-28 排程）成功。未追蹤 docs/claude-schedule-handoff.md 保留不提交。專案無 AGENTS.md。本機 ArcGIS Pro 開著，本次未對 Pro 下任何工具呼叫。
 - 正確性發現（逾時）：bridge 在要求已送到 Pro 後才逾時或斷線時，錯誤開頭仍是「Cannot connect to Pro …」並建議檢查 Pro 是否開啟；斷線時完全沒提修改可能已套用。AI 用戶端可能因此判斷沒送出而重做修改（例如重複 create_feature）。
-- 修正：bridge.mjs 送出後的逾時、斷線、回應過大與無法解讀一律回「No confirmed result」（`EUNCONFIRMED`），註明動作名稱與重試前先讀現況；Pro 自己回的錯誤與未連上的錯誤維持原樣。SECURITY.md、arcgis-pro skill 同步。只改 MCP Server，不需新 Add-in。
-- 測試：test-bridge.mjs 新增斷線、半截回應、非 JSON、逾時四種情境，並確認不重送、Pro 拒絕訊息原樣傳回、Pro 不存在仍為連線失敗。反向驗證：換回舊 bridge.mjs 時測試失敗。補 VSCode F5 設定。
+- 修正：bridge.mjs 送出後的逾時、斷線、回應過大與無法解讀一律回「No confirmed result」（內部錯誤碼 `EUNCONFIRMED`，MCP 用戶端只看到文字），註明動作名稱與重試前先讀現況；Pro 自己回的錯誤與未連上的錯誤維持原樣。SECURITY.md、arcgis-pro skill 同步。只改 MCP Server，不需新 Add-in。
+- 測試：test-bridge.mjs 新增斷線、半截回應、非 JSON、逾時四種情境，並確認不重送、Pro 拒絕訊息原樣傳回、Pro 不存在仍為連線失敗。反向驗證：換回舊 bridge.mjs 時測試失敗。獨立審查（無 🔴）後補：版本檢查沒回應時明說工具未送出、測試改為等待實際收到要求以避免時間競賽。補 VSCode F5 設定。
 - 改善：新增 Plugin skill `spatial-analysis`；修正 `spatial-check` 對地理座標 buffer 的錯誤說法。依據 Esri 文件（2027-01-01 查核）：[Buffer](https://pro.arcgis.com/en/pro-app/3.3/tool-reference/analysis/buffer.htm)、[Clip](https://pro.arcgis.com/en/pro-app/3.3/tool-reference/analysis/clip.htm)、[Intersect](https://pro.arcgis.com/en/pro-app/3.3/tool-reference/analysis/intersect.htm)、[Project](https://pro.arcgis.com/en/pro-app/3.3/tool-reference/data-management/project.htm)。選取會限制輸入：Project、Copy Features 頁有明文，Buffer／Clip／Intersect 頁未明文，skill 依 GpCatalog 既有說明採保守提醒。Plugin 說明的工具數 38 改為 39。
 - 依賴：接手 #33 內容，SDK 2.6.0（12-17 發布）、inspector 2.20.0（12-18 發布）皆已過 7 天冷卻期；inspector 2.21.0（12-26）未過，不採用。lockfile 以 npm 10 產生。
 - 證據：npm 10 `npm ci` 成功；check-lockfile（195 套件）、check-submission、test.mjs、test-tools、test-bridge、test-plugin（39 工具、list_sessions 717 ms）、路徑規則 59 項、套件隱私檢查、claude plugin validate 皆 exit 0；npm audit 0 弱點。
@@ -220,4 +220,5 @@
 - 版本：未變更版本、未發版。上次提出的 0.3.4 發行（含拒絕 UNC 的行為變更）仍待使用者決定。
 - 背景程序：只執行會自行結束的指令（npm ci／install／audit、build:plugin、各測試、dotnet run、claude plugin validate），未啟動常駐程序或 server。既有 ArcGISPro.exe 非本次啟動，未動。
 - 環境：無人值守時 `git push` 會停在 Git Credential Manager 的帳號選擇視窗（本次已停止自己啟動的該次推送程序）。改以逐指令指定 `gh auth git-credential` 與 joshisman0925 推送，未修改 git 全域設定。
+- 審查發現、未修（既有行為，需改 Add-in）：create_map 建好地圖後若開窗失敗，Add-in 只回一般錯誤，重試會遇到同名拒絕；列入維護計畫。
 - 下一步：使用者開啟拋棄式 review fixture 後實跑四個 skill 案例；評估 MCPB 套件。
