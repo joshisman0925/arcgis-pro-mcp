@@ -6,7 +6,7 @@ import { StdioClientTransport } from '@modelcontextprotocol/client/stdio';
 import { bridge } from './bridge.mjs';
 
 // Cancellation safety: a call cancelled while it waits for Pro must never be sent to Pro,
-// and a call already sent is not reported as undone. Uses a fake pipe; no ArcGIS Pro needed.
+// and a call already sent is not reported as undone or as a failed connection. Uses a fake pipe; no ArcGIS Pro needed.
 const pid = process.pid;
 let received = [];
 let connections = 0;
@@ -21,6 +21,10 @@ const pipe = net.createServer(socket => {
     if (!input.includes('\n')) return;
     const request = JSON.parse(input);
     received.push(request.action);
+    if (request.layerUri === 'drop') return socket.end();
+    if (request.layerUri === 'partial') return socket.end('{"action":"rename');
+    if (request.layerUri === 'garbage') return socket.end('not json\n');
+    if (request.layerUri === 'refused') return socket.end(JSON.stringify({ error: 'Layer not found' }) + '\n');
     const delay = request.action === 'set_visibility' ? holdMs.slow : 0;
     setTimeout(() => socket.end(JSON.stringify({ action: request.action, visible: request.visible ?? null }) + '\n'), delay);
   });
@@ -62,7 +66,32 @@ try {
   late.abort();
   assert.deepEqual(await sent, { action: 'set_visibility', visible: false });
 
-  // 4. End to end over MCP: the client's cancellation reaches the server and the queued call is dropped.
+  // 4. Sent but no usable answer: the change may have been applied, so the error must say so,
+  //    must not claim a connection failure, and the request must not be replayed.
+  for (const [layerUri, reason] of [['drop', /closed before a complete response/], ['partial', /closed before a complete response/], ['garbage', /not valid JSON/]]) {
+    reset();
+    await assert.rejects(bridge(pid, { action: 'rename_layer', layerUri }), error => {
+      assert.equal(error.code, 'EUNCONFIRMED');
+      assert.match(error.message, reason);
+      assert.match(error.message, /rename_layer request was already sent.*before retrying/);
+      assert.doesNotMatch(error.message, /Cannot connect/);
+      return true;
+    });
+    assert.deepEqual(received, ['rename_layer'], `${layerUri}: a sent request must not be replayed`);
+  }
+  reset();
+  await assert.rejects(bridge(pid, { action: 'set_visibility', visible: true }, { timeoutMs: 100 }), error => {
+    assert.equal(error.code, 'EUNCONFIRMED');
+    assert.match(error.message, /no answer within 0\.1 seconds/);
+    assert.doesNotMatch(error.message, /Cannot connect/);
+    return true;
+  });
+  assert.deepEqual(received, ['set_visibility']);
+  // Pro's own refusal passes through unchanged; a missing Pro is still a plain connection failure.
+  await assert.rejects(bridge(pid, { action: 'rename_layer', layerUri: 'refused' }), { message: 'Layer not found' });
+  await assert.rejects(bridge(4294967295, { action: 'ping' }), { code: 'ENOENT', message: /^Cannot connect to Pro/ });
+
+  // 5. End to end over MCP: the client's cancellation reaches the server and the queued call is dropped.
   for (const mode of ['legacy', 'auto']) {
     reset();
     const transport = new StdioClientTransport({ command: process.execPath, args: [fileURLToPath(new URL('./server.mjs', import.meta.url))], stderr: 'pipe' });
@@ -90,7 +119,7 @@ try {
       await client.close();
     }
   }
-  console.log('Bridge cancellation tests passed');
+  console.log('Bridge cancellation and unconfirmed-result tests passed');
 } finally {
   await new Promise(resolve => pipe.close(resolve));
 }
